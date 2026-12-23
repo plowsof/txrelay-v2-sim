@@ -4,7 +4,7 @@
 Needs daemons built with instrument.patch (SIMTX log lines). Bad peers' own logs are left out.
 Times start at the first public announcement or delivery of each tx anywhere in the network.
 """
-import argparse, json, re
+import argparse, csv, gzip, io, json, re
 from bisect import bisect_right
 from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
@@ -64,6 +64,7 @@ def main():
     p.add_argument("--from-hour", type=float, default=5)
     p.add_argument("--settle", type=float, default=600, help="skip txs fluffed this many seconds before the last one")
     p.add_argument("--slowest", type=int, default=10)
+    p.add_argument("--csv", metavar="PREFIX", help="also write PREFIX-arrivals.csv.gz and PREFIX-requests.csv.gz for plots.R")
     a = p.parse_args()
     with ProcessPoolExecutor() as ex:
         res = list(ex.map(one, sorted(a.run.glob("daemon_logs/*/bitmonero.log"))))
@@ -96,7 +97,8 @@ def main():
     reach, spread, outcome, waits = [], defaultdict(list), Counter(), []
     first_ann, ann_to_req, req_to_tx, gaps, alts, nreq, slow = [], [], [], [], [], Counter(), []
     blocked = undelivered = undelivered_offered = 0
-    for h in txs:
+    rows_a, rows_r = [("tx", "node", "seconds")], [("tx", "node", "seconds", "ended")]
+    for i, h in enumerate(sorted(txs, key=fluff.get), 1):
         z = fluff[h]
         got = sorted(d[h][0] - z for d in nodes.values() if h in d and d[h][0] is not None)
         want = len(nodes) - len(skip[h])
@@ -107,6 +109,8 @@ def main():
         for n, d in nodes.items():
             if n in skip[h]: continue
             t, anns, rows = d.get(h, (None, [], []))
+            rows_a.append((i, n[7:], "" if t is None else round(t - z, 3)))
+            rows_r += [(i, n[7:], round(x[1], 3), x[2]) for x in rows]
             if t is None:
                 undelivered += 1; undelivered_offered += bool(anns)
             if anns:
@@ -123,6 +127,9 @@ def main():
                 failed = any(how in ("timeout", "empty_reply", "other_peer_delivered") for _, _, how, _ in rows)
                 blocked += failed
                 slow.append((round(late, 1), h[:12], n, len(anns), [(round(x[0] - z, 1), round(x[1], 1), x[2]) for x in rows]))
+    for name, rows in (("arrivals", rows_a), ("requests", rows_r)) if a.csv else ():
+        with open(f"{a.csv}-{name}.csv.gz", "wb") as f, gzip.GzipFile("", "wb", 9, f, 0) as z, io.TextIOWrapper(z, newline="") as t:
+            csv.writer(t, lineterminator="\n").writerows(rows)
     total, pairs = sum(outcome.values()) or 1, (len(txs) * len(nodes)) or 1
     out = {"run": a.run.name, "honest_nodes": len(nodes), "bad_nodes": len(res) - len(nodes), "already_held_pairs_left_out": held, "txs": len(txs),
         "submit_to_first_fluff_s": dist([fluff[h] - submit[h] for h in txs if h in submit]),
