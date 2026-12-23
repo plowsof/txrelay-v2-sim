@@ -33,12 +33,13 @@ git fetch -q origin "$P11924" "$P11925"
 INL=src/cryptonote_protocol/cryptonote_protocol_handler.inl
 # One build directory for all, so later builds recompile only what changed.
 # ONLY="v1 late" builds just those. v1 is always needed: it gives the wallet.
-build() { # name, commit, bad-peer mode (0 = none, 1 = silent, 2 = late, slow), extra commit whose diff from master is added
+build() { # name, commit, bad-peer mode (0 = none, 1 = silent, 2 = late, slow), extra commit whose diff from master is added, extra patch file
   [ -z "${ONLY:-}" ] || [[ " $ONLY " == *" $1 "* ]] || return 0
   BUILT="${BUILT:-} $BIN/monerod-$1"
   git checkout -qf "$2"
   git submodule update -q --init --recursive --force
   [ -z "${4:-}" ] || git diff "$MASTER" "$4" | git apply
+  [ -z "${5:-}" ] || git apply "$HERE/$5"
   # The merge commit and older do not take the request logging patch.
   case $1 in v1|v2) ;; *) git apply "$HERE/instrument.patch" ;; esac
   if [ "$3" = slow ]; then
@@ -68,5 +69,8 @@ build late "$MASTER" 2
 build slowmaster "$MASTER" slow
 build slowp11924 "$P11924" slow
 build slowboth "$P11924" slow "$P11925"
+build p11924fix "$P11924" 0 "" count-silent-peers.patch
+build bothfix "$P11924" 0 "$P11925" count-silent-peers.patch
+build slowp11924fix "$P11924" slow "" count-silent-peers.patch
 [ "$(sha256sum $BUILT | cut -d' ' -f1 | sort -u | wc -l)" = "$(wc -w <<< "$BUILT")" ] || { echo "two daemons are identical"; exit 1; }
 echo BUILD_OK

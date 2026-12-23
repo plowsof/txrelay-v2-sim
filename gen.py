@@ -4,7 +4,7 @@
 usage: gen.py ARM OUT [--nodes 125] [--seed 12345] [--bad 0.1] [--rate 0.3] [--window 30]
 ARM is a daemon, optionally followed by a kind of bad peer: v1, v2, master, p11924, p11925, both, mixed (half v1,
 half v2); then -silent (some relays never answer requests), -late (some send an empty reply after 22-27 s) or
--slow (some are honest but take 7-8 s to deliver a tx).
+-slow (some are honest but take 7-8 s to deliver a tx). p11924fix and bothfix add count-silent-peers.patch.
 Example: p11924-late. The bad daemons are always built from master, so only the honest nodes' code differs.
 Slow relays run the same version as the other nodes.
 """
@@ -23,8 +23,8 @@ p.add_argument("--window", type=int, default=30, help="minutes measured, from 5h
 p.add_argument("--reachable", type=float, default=0.15, help="share of users and relays that accept inbound")
 a = p.parse_args()
 good, _, badkind = a.arm.partition("-")
-if good not in ("v1", "v2", "master", "p11924", "p11925", "both", "mixed") or badkind not in ("", "silent", "late", "slow") \
-        or (badkind == "slow" and good not in ("master", "p11924", "both")):
+if good not in ("v1", "v2", "master", "p11924", "p11925", "both", "p11924fix", "bothfix", "mixed") or badkind not in ("", "silent", "late", "slow") \
+        or (badkind == "slow" and good not in ("master", "p11924", "both", "p11924fix")):
     p.error(f"unknown arm {a.arm}")
 users = a.nodes // 5
 interval = max(1, round(users / a.rate))

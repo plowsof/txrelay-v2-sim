@@ -61,8 +61,21 @@ peer without counting it, so 83% of the requests held for over 5 s never count.
 
 Silent peers were dropped 212 times on master, 28 times with #11924 and 68 times with both PRs. They stay connected and hold
 up more txs, so the median time to 95% of nodes is worse than on master (7.0 s against 4.2 s), although far fewer txs take
-over 10 s. Counting a request as missed when a backup delivers first might fix this, but slow honest peers would then be
-counted too. That has not been tested.
+over 10 s.
+
+### Proposed patch for silent peers
+
+[`count-silent-peers.patch`](count-silent-peers.patch) applies on top of #11924. It adds 36 lines to the request manager and
+three unit tests. When a backup delivers a tx, the node remembers the oldest request that the first peer has not answered:
+
+- no answer within 30 s counts as a missed request, as on master
+- a late answer changes nothing, so slow honest peers are not punished
+
+The backup after 5 s stays as it is. All 34 request manager tests pass with the patch. Without it, the new test for a silent
+peer fails. **It has not been run in a simulated network yet.**
+
+It does not help against stalling peers, because their empty reply still counts as an answer, and it does not reduce double
+downloads.
 
 ### Double downloads
 
@@ -131,7 +144,7 @@ To test another version, add a `build` line in `box2-build.sh` and its name in `
 
 | | |
 |---|---|
-| `gen.py`, `configs/` | write a scenario; the 16 written ones |
+| `gen.py`, `configs/` | write a scenario; the 20 written ones |
 | `box1-kernel.sh`, `box2-build.sh`, `box3-run.sh` | prepare, build, run |
 | `analyze.py` | spread, copies and bytes |
 | `requests.py` | how each tx request ended |
@@ -140,6 +153,7 @@ To test another version, add a `build` line in `box2-build.sh` and its name in `
 | `source.py` | splits txs by an honest or bad first broadcaster |
 | `withhold.patch` | makes the stalling (`late`) and silent peers (simulation only) |
 | `slow.patch` | makes the slow peers (simulation only) |
+| `count-silent-peers.patch` | proposed change to #11924, see above |
 | `instrument.patch` | adds request log lines (simulation only) |
 | `monerosim-stop-mining.patch` | lets miners stop at a set time |
 | `results/` | numbers, settings and build checksums of each run |

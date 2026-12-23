@@ -1,0 +1,177 @@
+diff --git a/src/cryptonote_protocol/request_manager.cpp b/src/cryptonote_protocol/request_manager.cpp
+index b63d33040..77c160313 100644
+--- a/src/cryptonote_protocol/request_manager.cpp
++++ b/src/cryptonote_protocol/request_manager.cpp
+@@ -80,6 +80,7 @@ void request_manager::cancel_peer_requests(const boost::uuids::uuid &peer_id) {
+   if (stats != m_connection_stats.end()) {
+     stats->second.last_scored_nonce = stats->second.cur_nonce;
+     stats->second.in_flight_requests = 0;
++    stats->second.unanswered.reset();
+   }
+ }
+ 
+@@ -94,6 +95,12 @@ std::unordered_set<boost::uuids::uuid> request_manager::remove_stale_requests()
+     else
+       ++it;
+   }
++  for (auto& [peer_id, stats] : m_connection_stats) {
++    if (!stats.unanswered || std::chrono::duration_cast<std::chrono::milliseconds>(now - stats.unanswered->sent).count() < m_request_timeout)
++      continue;
++    if (record_round(peer_id, stats.unanswered->nonce, true))
++      drop_peers_out.insert(peer_id);
++  }
+   for (auto it = m_requested_txs.begin(); it != m_requested_txs.end();) {
+     // Stale means it's been in flight for longer than the allowed timeout
+     const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(now - it->last_action_timestamp);
+@@ -241,6 +248,17 @@ T request_manager::erase_tx_request(T &it, U &container) {
+   return container.erase(it);
+ }
+ 
++void request_manager::remember_unanswered(const tx_request &request) {
++  auto& stats = m_connection_stats.at(request.peer_id);
++  const uint64_t issued = stats.cur_nonce;
++  // An earlier reply or timeout already settled this request.
++  if (issued - request.nonce >= issued - stats.last_scored_nonce)
++    return;
++  // One timeout settles all requests sent so far, so the oldest is enough.
++  if (!stats.unanswered || request.last_action_timestamp < stats.unanswered->sent)
++    stats.unanswered = {request.nonce, request.last_action_timestamp};
++}
++
+ bool request_manager::remove_request(const crypto::hash &tx_hash) {
+   std::lock_guard<std::recursive_mutex> lock(m_mutex);
+   m_omissions.get<1>().erase(tx_hash);
+@@ -251,6 +269,8 @@ bool request_manager::remove_request(const crypto::hash &tx_hash) {
+     auto range = by_tx.equal_range(boost::make_tuple(tx_hash, in_flight));
+     for (auto it = range.first; it != range.second;) {
+       MDEBUG("Removing tx request " << it->tx_hash << " for peer " << it->peer_id);
++      if (it->in_flight && !it->processing)
++        remember_unanswered(*it);
+       it = erase_tx_request(it, by_tx);
+       removed = true;
+     }
+@@ -263,6 +283,10 @@ bool request_manager::start_processing_txs(const boost::uuids::uuid &peer_id, co
+   if (nonce == 0)
+     return false;
+   std::lock_guard<std::recursive_mutex> lock(m_mutex);
++  // A late answer is neutral: another peer already delivered the transaction.
++  const auto stats = m_connection_stats.find(peer_id);
++  if (stats != m_connection_stats.end() && stats->second.unanswered && stats->second.unanswered->nonce == nonce)
++    stats->second.unanswered.reset();
+   auto& by_peer_and_nonce = get_requests_by_peer_and_nonce(m_requested_txs);
+   auto range = by_peer_and_nonce.equal_range(boost::make_tuple(peer_id, nonce));
+   if (range.first == range.second)
+@@ -310,6 +334,7 @@ bool request_manager::record_round(const boost::uuids::uuid &peer_id, uint64_t n
+   if (issued - nonce >= issued - stats.last_scored_nonce)
+     return false;
+   stats.last_scored_nonce = issued;
++  stats.unanswered.reset();
+   ++stats.completed_rounds;
+   if (!timed_out)
+     return false;
+diff --git a/src/cryptonote_protocol/request_manager.h b/src/cryptonote_protocol/request_manager.h
+index 705e85891..e5705fb86 100644
+--- a/src/cryptonote_protocol/request_manager.h
++++ b/src/cryptonote_protocol/request_manager.h
+@@ -46,6 +46,7 @@
+ #include <functional>
+ #include <limits>
+ #include <mutex>
++#include <optional>
+ #include <unordered_map>
+ #include <unordered_set>
+ #include <utility>
+@@ -92,6 +93,13 @@ private:
+     uint64_t last_scored_nonce = 0;
+     uint64_t completed_rounds = 0;
+     uint64_t missed_rounds = 0;
++    // Oldest unanswered request whose transaction another peer delivered.
++    struct unanswered_request
++    {
++      uint64_t nonce;
++      clock::time_point sent;
++    };
++    std::optional<unanswered_request> unanswered;
+     std::atomic<size_t> in_flight_requests = 0;
+     std::atomic<size_t> n_queued_requests = 0;
+   };
+@@ -159,6 +167,9 @@ private:
+   // Called under m_mutex. Returns true if this timeout warrants dropping the peer.
+   bool record_round(const boost::uuids::uuid &peer_id, uint64_t nonce, bool timed_out);
+ 
++  // Called under m_mutex. Keeps a satisfied request scorable until its peer answers or times out.
++  void remember_unanswered(const tx_request &request);
++
+   // Called under m_mutex with capacity on the candidate connection.
+   void try_fly(const tx_request &request, tx_request_t &batch, bool is_income, clock::time_point now);
+ 
+diff --git a/tests/unit_tests/request_manager.cpp b/tests/unit_tests/request_manager.cpp
+index c315cd005..bd9e9c99a 100644
+--- a/tests/unit_tests/request_manager.cpp
++++ b/tests/unit_tests/request_manager.cpp
+@@ -542,6 +542,65 @@ TEST_F(request_manager_timing, cooldown_history_is_bounded_per_connection)
+     EXPECT_EQ(manager.enqueue_requests({newest}, second).tx_hashes, std::vector<crypto::hash>{newest});
+ }
+ //----------------------------------------------------------------------------------------------------------------------
++TEST_F(request_manager_timing, silent_peer_is_dropped_when_backups_deliver)
++{
++    for (size_t round = 1; round <= P2P_MIN_SAMPLE_SIZE_FOR_DROPPING; ++round)
++    {
++        ASSERT_EQ(manager.enqueue_requests({hash}, first).tx_hashes.size(), 1);
++        now += std::chrono::seconds{5};
++        const auto backup = manager.enqueue_requests({hash}, second);
++        ASSERT_EQ(backup.tx_hashes.size(), 1);
++        ASSERT_TRUE(manager.start_processing_txs(second, backup.nonce, 1));
++        ASSERT_TRUE(manager.remove_request(hash));
++
++        // The delivered transaction is no longer queued anywhere.
++        EXPECT_FALSE(manager.remove_request(hash));
++        now += std::chrono::milliseconds{24999};
++        EXPECT_TRUE(manager.remove_stale_requests().empty());
++        now += std::chrono::milliseconds{1};
++        const auto dropped = manager.remove_stale_requests();
++        EXPECT_EQ(dropped.count(first), round == P2P_MIN_SAMPLE_SIZE_FOR_DROPPING);
++        EXPECT_EQ(dropped.count(second), 0);
++        EXPECT_EQ(manager.remove_stale_requests().size(), 0); // counted once
++    }
++}
++//----------------------------------------------------------------------------------------------------------------------
++TEST_F(request_manager_timing, slow_peer_is_kept_when_backups_deliver)
++{
++    for (size_t round = 0; round < 4 * P2P_MIN_SAMPLE_SIZE_FOR_DROPPING; ++round)
++    {
++        const auto primary = manager.enqueue_requests({hash}, first);
++        ASSERT_EQ(primary.tx_hashes.size(), 1);
++        now += std::chrono::seconds{5};
++        const auto backup = manager.enqueue_requests({hash}, second);
++        ASSERT_TRUE(manager.start_processing_txs(second, backup.nonce, 1));
++        ASSERT_TRUE(manager.remove_request(hash));
++
++        now += std::chrono::seconds{3};
++        EXPECT_FALSE(manager.start_processing_txs(first, primary.nonce, 1));
++        now += std::chrono::seconds{30};
++        EXPECT_TRUE(manager.remove_stale_requests().empty());
++    }
++}
++//----------------------------------------------------------------------------------------------------------------------
++TEST_F(request_manager_timing, unanswered_request_does_not_outlive_connection_or_sync)
++{
++    for (const bool disconnect : {false, true})
++    {
++        for (size_t round = 0; round < 2 * P2P_MIN_SAMPLE_SIZE_FOR_DROPPING; ++round)
++        {
++            ASSERT_EQ(manager.enqueue_requests({hash}, first).tx_hashes.size(), 1);
++            ASSERT_TRUE(manager.remove_request(hash));
++            if (disconnect)
++                manager.remove_peer(first);
++            else
++                manager.cancel_peer_requests(first);
++            now += std::chrono::seconds{30};
++            EXPECT_TRUE(manager.remove_stale_requests().empty());
++        }
++    }
++}
++//----------------------------------------------------------------------------------------------------------------------
+ TEST(request_manager, overlapping_requests_count_as_one_missed_round)
+ {
+     const uint8_t MAX_IN_FLIGHT = P2P_MIN_SAMPLE_SIZE_FOR_DROPPING;
