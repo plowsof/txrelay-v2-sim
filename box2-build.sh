@@ -1,5 +1,5 @@
 #!/bin/bash
-# Run after the reboot. Builds monerosim at a fixed commit and the eight daemons, and runs the stock quickstart (setup.sh does that).
+# Run after the reboot. Builds monerosim at a fixed commit and the daemons, and runs the stock quickstart (setup.sh does that).
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 V2=e392a944e55d5cc2e1c876bc10f2c442bc7ffcf8
@@ -33,7 +33,7 @@ git fetch -q origin "$P11924" "$P11925"
 INL=src/cryptonote_protocol/cryptonote_protocol_handler.inl
 # One build directory for all, so later builds recompile only what changed.
 # ONLY="v1 late" builds just those. v1 is always needed: it gives the wallet.
-build() { # name, commit, bad-peer mode (0 = none), extra commit whose diff from master is added
+build() { # name, commit, bad-peer mode (0 = none, 1 = silent, 2 = late, slow), extra commit whose diff from master is added
   [ -z "${ONLY:-}" ] || [[ " $ONLY " == *" $1 "* ]] || return 0
   BUILT="${BUILT:-} $BIN/monerod-$1"
   git checkout -qf "$2"
@@ -41,7 +41,10 @@ build() { # name, commit, bad-peer mode (0 = none), extra commit whose diff from
   [ -z "${4:-}" ] || git diff "$MASTER" "$4" | git apply
   # The merge commit and older do not take the request logging patch.
   case $1 in v1|v2) ;; *) git apply "$HERE/instrument.patch" ;; esac
-  if [ "$3" != 0 ]; then
+  if [ "$3" = slow ]; then
+    git apply "$HERE/slow.patch"
+    sed -i "1i #define SIM_TX_SLOW 7" $INL
+  elif [ "$3" != 0 ]; then
     git apply "$HERE/withhold.patch"
     sed -i "1i #define SIM_TX_WITHHOLD $3" $INL
   fi
@@ -62,5 +65,8 @@ build p11925 "$P11925" 0
 build both "$P11924" 0 "$P11925"
 build silent "$MASTER" 1
 build late "$MASTER" 2
+build slowmaster "$MASTER" slow
+build slowp11924 "$P11924" slow
+build slowboth "$P11924" slow "$P11925"
 [ "$(sha256sum $BUILT | cut -d' ' -f1 | sort -u | wc -l)" = "$(wc -w <<< "$BUILT")" ] || { echo "two daemons are identical"; exit 1; }
 echo BUILD_OK

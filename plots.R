@@ -5,9 +5,11 @@ library(ggplot2)
 library(data.table)
 
 runs <- data.table(
-  run = c("master-late", "p11924-late", "both-late", "master", "p11924", "p11925", "both"),
-  version = c("Master", "#11924", "Both PRs", "Master", "#11924", "#11925", "Both PRs"),
-  peers = c(rep("10% bad peers", 3), rep("All peers honest", 4)))
+  run = c("master-late", "p11924-late", "both-late", "master-silent", "p11924-silent", "both-silent",
+    "master-slow", "p11924-slow", "both-slow", "master", "p11924", "p11925", "both"),
+  version = c(rep(c("Master", "#11924", "Both PRs"), 3), "Master", "#11924", "#11925", "Both PRs"),
+  peers = c(rep("10% stalling peers", 3), rep("10% silent peers", 3), rep("10% slow peers", 3), rep("All peers normal", 4)))
+peer.levels <- unique(runs$peers)
 
 read.runs <- function(kind) {
   x <- rbindlist(lapply(runs$run, function(r) {
@@ -15,7 +17,7 @@ read.runs <- function(kind) {
   }))
   x <- merge(x, runs, by = "run")
   x[, version := factor(version, levels = c("Master", "#11924", "#11925", "Both PRs"))]
-  x[, peers := factor(peers, levels = c("10% bad peers", "All peers honest"))]
+  x[, peers := factor(peers, levels = peer.levels)]
   x[]
 }
 
@@ -47,24 +49,24 @@ save.png("arrival-ecdf", ggplot(arrivals, aes(seconds, colour = version)) +
   scale_y_continuous(labels = function(x) paste0(100 * x, "%")) +
   labs(title = "How quickly honest nodes receive a tx",
     subtitle = "Height of a line = share of deliveries finished by that time. Higher and further left is better.",
-    x = "Seconds since first public broadcast (log scale)", y = "Share of deliveries (one per tx and node)", caption = caption) + plot.theme)
+    x = "Seconds since first public broadcast (log scale)", y = "Share of deliveries (one per tx and node)", caption = caption) + plot.theme, 1300)
 
 save.png("t95-density", ggplot(t95, aes(t95, colour = version)) +
   geom_density(linewidth = 1, bw = 0.03, key_glyph = "path") + facet_grid(peers ~ ., scales = "free_y") + version.colours + log.seconds +
   labs(title = "How long each tx takes to reach 95% of honest nodes",
     subtitle = "A smoothed histogram: a high curve means many txs took about that long. Two humps = two groups of txs.\nHeights are comparable within a panel, not between panels.",
-    x = "Seconds since first public broadcast (log scale)", y = "More txs \u2192", caption = paste("Kernel density estimate, bandwidth 0.03 on the log10 scale.", caption)) + plot.theme)
+    x = "Seconds since first public broadcast (log scale)", y = "More txs \u2192", caption = paste("Kernel density estimate, bandwidth 0.03 on the log10 scale.", caption)) + plot.theme, 1300)
 
 # Share of requests still open after x seconds
 open.requests <- requests[, .(seconds = seq(0, 30, 0.1),
   share = 1 - ecdf(seconds)(seq(0, 30, 0.1))), by = .(run, version, peers)]
-save.png("open-requests", ggplot(open.requests[peers == "10% bad peers"], aes(seconds, 100 * share, colour = version)) +
-  geom_step(linewidth = 1) +
+save.png("open-requests", ggplot(open.requests[peers %in% peer.levels[1:2]], aes(seconds, 100 * share, colour = version)) +
+  geom_step(linewidth = 1) + facet_grid(peers ~ .) +
   scale_colour_manual(name = "monerod version", values = c("Master" = "#F8766D", "#11924" = "#7CAE00", "Both PRs" = "#00BFC4")) + scale_x_continuous(breaks = seq(0, 30, 5)) +
   coord_cartesian(ylim = c(0, 12)) +
-  labs(title = "Tx requests still waiting for an answer, 10% bad peers",
+  labs(title = "Tx requests still waiting for an answer",
     subtitle = "Lower is better. The vertical axis stops at 12.5%: every line starts at 100% and drops within a second.",
-    x = "Seconds since the request was sent", y = "Percent of requests", caption = caption) + plot.theme, 550)
+    x = "Seconds since the request was sent", y = "Percent of requests", caption = caption) + plot.theme, 800)
 
 # Share of txs that took over 10 s to reach 95% of nodes, with exact (Clopper-Pearson) intervals
 stuck <- t95[, {
@@ -78,14 +80,14 @@ save.png("stuck-txs", ggplot(stuck, aes(version, percent, colour = version)) +
   geom_text(aes(y = upper, label = paste0(round(percent, 1), "%")), vjust = -0.8, size = 5, colour = "black") +
   facet_wrap(~peers, scales = "free_x") + version.colours + scale_y_continuous(limits = c(0, 70), breaks = seq(0, 70, 10)) +
   labs(title = "Txs that took more than 10 seconds to reach 95% of honest nodes",
-    subtitle = "Lower is better. Bars are 95% confidence intervals: chance within one run, not between networks.\nBad peers happened to broadcast first 41 of 514 txs on master, 8 of 387 with #11924 and 2 of 340 with both PRs.",
-    x = "monerod version", y = "Percent of txs", caption = caption) + plot.theme + theme(legend.position = "none"), 600)
+    subtitle = "Lower is better. Bars are 95% confidence intervals: chance within one run, not between networks.",
+    x = "monerod version", y = "Percent of txs", caption = caption) + plot.theme + theme(legend.position = "none"), 900)
 
 # Median t95 minus master with honest peers, with percentile bootstrap intervals over txs.
 # Not useful with bad peers: txs then form two groups and the median jumps between them.
 set.seed(314)
 boot.median <- function(x) replicate(10000, median(sample(x, replace = TRUE)))
-honest <- t95[peers == "All peers honest"]
+honest <- t95[peers == "All peers normal"]
 base <- honest[version == "Master", t95]
 base.boot <- boot.median(base)
 differences <- rbindlist(lapply(c("#11924", "#11925", "Both PRs"), function(v) {
@@ -111,4 +113,42 @@ save.png("hash-traffic", ggplot(bytes[message == "tx hashes"], aes(version, kB, 
   scale_fill_manual(values = c("Master" = "#F8766D", "#11924" = "#7CAE00", "#11925" = "#C77CFF", "Both PRs" = "#00BFC4")) +
   labs(title = "Data spent announcing txs, whole network",
     subtitle = "Lower is better. One run each, so there is no confidence interval.",
-    x = "monerod version", y = "kB per tx", caption = caption) + plot.theme + theme(legend.position = "none"), 550)
+    x = "monerod version", y = "kB per tx", caption = caption) + plot.theme + theme(legend.position = "none"), 850)
+
+# Full copies of a tx beyond the one each node needs
+copies <- rbindlist(lapply(runs$run, function(r) {
+  data.table(run = r, extra = 100 * (jsonlite::fromJSON(paste0("results/", r, ".json"))$copies_per_node_per_tx - 1))
+}))
+copies <- merge(copies, runs, by = "run")
+copies[, version := factor(version, levels = levels(t95$version))]
+copies[, peers := factor(peers, levels = levels(t95$peers))]
+save.png("extra-copies", ggplot(copies, aes(version, extra, fill = version)) +
+  geom_col(width = 0.6) + geom_text(aes(label = round(extra)), vjust = -0.4, size = 5) +
+  facet_wrap(~peers, scales = "free_x") + scale_y_continuous(expand = expansion(mult = c(0, 0.15))) +
+  scale_fill_manual(values = c("Master" = "#F8766D", "#11924" = "#7CAE00", "#11925" = "#C77CFF", "Both PRs" = "#00BFC4")) +
+  labs(title = "Txs downloaded more often than needed",
+    subtitle = "Lower is better. 0 would mean that every node received every tx exactly once.",
+    x = "monerod version", y = "Extra copies per 100 deliveries", caption = caption) + plot.theme + theme(legend.position = "none"), 850)
+
+# How the requests that a silent peer held for over 5 s ended. Only a timeout counts against the peer.
+held <- requests[peers == "10% silent peers" & seconds > 5]
+held[, how := fcase(ended == "timeout", "Timed out: counts against the peer",
+  ended == "other_peer_delivered", "Another peer delivered: not counted", default = "Connection closed")]
+held <- held[, .(requests = .N), by = .(version, how)]
+held[, how := factor(how, levels = c("Connection closed", "Another peer delivered: not counted", "Timed out: counts against the peer"))]
+print(held)
+drops <- rbindlist(lapply(runs[peers == "10% silent peers", run], function(r) {
+  n <- jsonlite::fromJSON(paste0("results/", r, ".json"))$events_whole_run$peers_dropped
+  data.table(run = r, drops = n)
+}))
+drops <- merge(drops, runs, by = "run")
+drops[, version := factor(version, levels = levels(t95$version))]
+drops <- merge(drops, held[, .(top = sum(requests)), by = version], by = "version")
+save.png("silent-peers-kept", ggplot(held, aes(version, requests)) +
+  geom_col(aes(fill = how), width = 0.6) +
+  geom_text(data = drops, aes(y = top, label = paste("peers dropped", drops, "times")), vjust = -0.6, size = 5) +
+  scale_fill_manual(name = NULL, values = c("grey60", "#E69F00", "#0072B2"), guide = guide_legend(nrow = 3, reverse = TRUE)) +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.12))) +
+  labs(title = "How requests held by silent peers for over 5 seconds ended",
+    subtitle = "A node drops a peer after enough timeouts. With #11924 most of them never count, so the peer stays.",
+    x = "monerod version", y = "Requests", caption = caption) + plot.theme, 650)

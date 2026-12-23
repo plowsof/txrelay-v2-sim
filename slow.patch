@@ -1,0 +1,73 @@
+diff --git a/src/cryptonote_protocol/cryptonote_protocol_handler.inl b/src/cryptonote_protocol/cryptonote_protocol_handler.inl
+--- a/src/cryptonote_protocol/cryptonote_protocol_handler.inl
++++ b/src/cryptonote_protocol/cryptonote_protocol_handler.inl
+@@ -43,6 +43,7 @@
+ #include <cstdint>
+ #include <list>
+ #include <limits>
++#include <mutex>
+ #include <ctime>
+ 
+ #include <cryptonote_core/cryptonote_core.h>
+@@ -89,6 +90,30 @@
+ 
+ namespace cryptonote
+ {
++#ifdef SIM_TX_SLOW
++  // Simulation only: replies to tx requests, held back for SIM_TX_SLOW seconds.
++  namespace sim_slow
++  {
++    struct entry { boost::uuids::uuid peer; NOTIFY_NEW_TRANSACTIONS::request reply; std::chrono::steady_clock::time_point at; };
++    inline std::mutex& mutex() { static std::mutex m; return m; }
++    inline std::list<entry>& entries() { static std::list<entry> e; return e; }
++    inline void add(const boost::uuids::uuid &peer, NOTIFY_NEW_TRANSACTIONS::request &&reply)
++    {
++      const std::lock_guard<std::mutex> lock(mutex());
++      entries().push_back({peer, std::move(reply), std::chrono::steady_clock::now()});
++    }
++    inline std::list<entry> take_due()
++    {
++      const std::lock_guard<std::mutex> lock(mutex());
++      std::list<entry> due;
++      const auto now = std::chrono::steady_clock::now();
++      while (!entries().empty() && now - entries().front().at >= std::chrono::seconds(SIM_TX_SLOW))
++        due.splice(due.end(), entries(), entries().begin());
++      return due;
++    }
++  }
++#endif
++
+   //-----------------------------------------------------------------------------------------------------------------------
+   static std::size_t max_n_txs_per_packet()
+   {
+@@ -1011,6 +1036,11 @@ namespace cryptonote
+     request.dandelionpp_fluff = true;
+     request.nonce = arg.n;
+     pad_tx_request(request);
++#ifdef SIM_TX_SLOW
++    MLOG_P2P_MESSAGE("SIM slow reply held (nonce=" << arg.n << ")");
++    sim_slow::add(context.m_connection_id, std::move(request));
++    return 1;
++#endif
+     post_notify<NOTIFY_NEW_TRANSACTIONS>(request, context);
+ 
+     return 1;
+@@ -1901,6 +1931,18 @@ skip:
+   template<class t_core>
+   bool t_cryptonote_protocol_handler<t_core>::on_idle()
+   {
++#ifdef SIM_TX_SLOW
++    // Runs about once a second, so replies leave up to a second later than SIM_TX_SLOW.
++    for (auto &held : sim_slow::take_due())
++    {
++      m_p2p->for_connection(held.peer, [&](cryptonote_connection_context& context, nodetool::peerid_type, uint32_t)->bool
++      {
++        MLOG_P2P_MESSAGE("SIM slow reply sent (nonce=" << held.reply.nonce << ")");
++        post_notify<NOTIFY_NEW_TRANSACTIONS>(held.reply, context);
++        return true;
++      });
++    }
++#endif
+     m_idle_peer_kicker.do_call(boost::bind(&t_cryptonote_protocol_handler<t_core>::kick_idle_peers, this));
+     m_standby_checker.do_call(boost::bind(&t_cryptonote_protocol_handler<t_core>::check_standby_peers, this));
+     m_sync_search_checker.do_call(boost::bind(&t_cryptonote_protocol_handler<t_core>::update_sync_search, this));

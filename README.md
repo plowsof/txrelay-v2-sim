@@ -11,34 +11,64 @@ It runs real `monerod` builds under [Shadow](https://shadow.github.io/) with
 
 ## Results
 
-Seven runs on 22-23 December 2026, each with 130 nodes and 6 seed nodes, 0.3 txs a second and the same random seed.
-"Bad peers" means that 10% of nodes announce txs but send an empty reply 22 to 27 s after each request.
-Only honest nodes are counted.
+Thirteen runs on 22-23 December 2026, each with 130 nodes and 6 seed nodes, 0.3 txs a second and the same random seed.
+In nine of them, 13 nodes misbehave:
+
+- **Stalling peers** announce txs but send an empty reply 22 to 27 s after each request.
+- **Silent peers** announce txs and never answer.
+- **Slow peers** are honest, but send each tx 7 to 8 s late.
+
+Stalling and silent peers are not counted in the results. Slow peers are.
+
+In short:
+
+- #11924 greatly cuts the number of txs that get stuck, with all three kinds of peer.
+- #11924 has two side effects: silent peers are rarely dropped any more, and slow peers cause some double downloads.
+- #11925 cuts the data spent on announcements by 41 to 44%, with no measurable slowdown.
+- With normal peers, neither PR is measurably faster or slower than master.
+- The PRs work together, and no tx was lost in any run.
 
 ### How quickly nodes receive a tx
 
 ![Share of deliveries finished by each second](images/arrival-ecdf.png)
 
-The height of a line is the share of deliveries finished by that time. With bad peers, master stays at 87% until about 25 s.
+The height of a line is the share of deliveries finished by that time. A flat part means that nodes are waiting for a peer
+that does not deliver.
 
 ### Txs that get stuck
 
 ![Txs that took more than 10 seconds to reach 95% of nodes](images/stuck-txs.png)
 
-With bad peers, 56% of txs on master needed more than 10 s to reach 95% of nodes. With #11924 it is 1.6%, and with both PRs none.
-
 ![Smoothed histogram of the time to reach 95% of nodes](images/t95-density.png)
 
-This is a smoothed histogram (a kernel density estimate): a high curve means that many txs took about that long. With bad
-peers there are two humps, because a tx either spreads normally or gets stuck for some nodes. #11924 moves the second hump
-from about 27 s to about 7 s.
+This is a smoothed histogram (a kernel density estimate): a high curve means that many txs took about that long. There are
+two humps when a tx either spreads normally or gets stuck for some nodes. #11924 moves the second hump to about 7 s.
 
 ### Why they get stuck
 
 ![Tx requests still waiting for an answer](images/open-requests.png)
 
-A node asks one peer for a tx and waits. On master, 9% of requests are held by a bad peer for 22 to 27 s. With #11924 the
-node asks another peer after 5 s.
+A node asks one peer for a tx and waits. On master it waits until the peer answers or 30 s have passed. With #11924 it asks
+another peer after 5 s.
+
+### Silent peers are rarely dropped with #11924
+
+![How requests held by silent peers ended](images/silent-peers-kept.png)
+
+A node drops a peer that misses more than 70% of its requests, after at least five. Only a request that times out after 30 s
+counts as missed. With #11924 another peer usually delivers first. `remove_request` then deletes the request to the silent
+peer without counting it, so 83% of the requests held for over 5 s never count.
+
+Silent peers were dropped 212 times on master, 28 times with #11924 and 68 times with both PRs. They stay connected and hold
+up more txs, so the median time to 95% of nodes is worse than on master (7.0 s against 4.2 s), although far fewer txs take
+over 10 s. Counting a request as missed when a backup delivers first might fix this, but slow honest peers would then be
+counted too. That has not been tested.
+
+### Double downloads
+
+![Extra copies per 100 deliveries](images/extra-copies.png)
+
+When a slow peer takes more than 5 s, #11924 asks a second peer and the tx can arrive twice.
 
 ### Data spent on announcements
 
@@ -46,37 +76,40 @@ node asks another peer after 5 s.
 
 ### All runs
 
-| Run | Txs | Median time to 95% of nodes | Nodes with the tx within 10 s | Copies per node | Hash messages per tx |
-|---|---|---|---|---|---|
-| Master, bad peers | 514 | 24.7 s | 86.8% | 1.03 | 279 kB |
-| #11924, bad peers | 387 | 6.3 s | 98.2% | 1.03 | 259 kB |
-| Both PRs, bad peers | 340 | 6.7 s | 99.4% | 1.02 | 159 kB |
-| Master | 247 | 3.2 s | 100% | 1.02 | 246 kB |
-| #11924 | 247 | 3.2 s | 100% | 1.02 | 247 kB |
-| #11925 | 247 | 3.3 s | 100% | 1.03 | 140 kB |
-| Both PRs | 247 | 3.2 s | 100% | 1.02 | 137 kB |
+| Run | Txs | Median time to 95% of nodes | Slowest 5% of txs take over | Nodes with the tx within 10 s | Copies per node | Hash messages per tx |
+|---|---|---|---|---|---|---|
+| Master, stalling peers | 514 | 24.7 s | 38.2 s | 86.8% | 1.03 | 279 kB |
+| #11924, stalling peers | 387 | 6.3 s | 8.5 s | 98.2% | 1.03 | 259 kB |
+| Both PRs, stalling peers | 340 | 6.7 s | 8.6 s | 99.4% | 1.02 | 159 kB |
+| Master, silent peers | 341 | 4.2 s | 35.6 s | 95.6% | 1.02 | 268 kB |
+| #11924, silent peers | 341 | 7.0 s | 12.0 s | 94.4% | 1.02 | 265 kB |
+| Both PRs, silent peers | 341 | 6.6 s | 10.0 s | 94.8% | 1.02 | 157 kB |
+| Master, slow peers | 342 | 9.2 s | 14.4 s | 88.7% | 1.03 | 262 kB |
+| #11924, slow peers | 340 | 6.9 s | 12.5 s | 92.6% | 1.10 | 266 kB |
+| Both PRs, slow peers | 340 | 7.0 s | 12.7 s | 92.8% | 1.12 | 148 kB |
+| Master | 247 | 3.2 s | 4.5 s | 100% | 1.02 | 246 kB |
+| #11924 | 247 | 3.2 s | 4.3 s | 100% | 1.02 | 247 kB |
+| #11925 | 247 | 3.3 s | 4.2 s | 100% | 1.03 | 140 kB |
+| Both PRs | 247 | 3.2 s | 4.5 s | 100% | 1.02 | 137 kB |
 
-- With honest peers, no version is measurably faster or slower: every 95% interval for the change in the median includes zero
+- With normal peers, every 95% interval for the change in the median includes zero
   ([numbers](results/median-t95-differences.csv)).
-- #11924 removes most of the delay that bad peers cause.
-- #11925 cuts hash messages by 43% with no measurable slowdown.
-- The PRs work together.
-- The bad peers were never dropped, in any run.
-- No tx was lost.
+- Stalling peers were never dropped, in any run: their empty reply counts as an answer.
 
 ## Limits
 
 - One random seed, one load and a small network: these are early hints, not conclusions. The confidence intervals cover
   differences between txs, not between networks.
 - Shadow does not charge processor time, so slow code or lock contention does not show.
-- Bad peers were the first to broadcast 41, 8 and 2 of the txs in the three bad-peer runs. That is chance, and it helped the
-  runs with the PRs. Without those txs the medians are 24.5 s, 6.5 s and 6.8 s.
-- Not run yet: silent peers, slow honest peers, other seeds, larger networks, churn.
+- A bad peer was sometimes the first to broadcast a tx, which no version can fix quickly. This is chance, and it differs
+  between runs: 41, 8 and 2 txs with stalling peers, and 0, 15 and 17 with silent peers (master, #11924, both PRs). Without
+  those txs the medians are 24.5, 6.5 and 6.8 s with stalling peers, and 4.4, 7.0 and 6.6 s with silent peers.
+- Not run yet: other seeds, larger networks, churn.
 
 ## Run it again
 
-Use a fresh Ubuntu 22.04 VM that you can throw away, as root. The scripts change its kernel and settings. The pilot used
-23 threads and 49 to 64 GB of memory. Setup takes about 45 minutes and each pair of runs about 70.
+Use a fresh Ubuntu 22.04 VM that you can throw away, as root. The scripts change its kernel and settings. These runs
+used 23 threads and 49 to 64 GB of memory. Setup takes about 45 minutes and each pair of runs 70 to 120.
 
 ```
 ./box1-kernel.sh                      # newer kernel for memory merging, then reboots
@@ -86,7 +119,7 @@ Use a fresh Ubuntu 22.04 VM that you can throw away, as root. The scripts change
 
 `ONLY="v1 p11924 both late" ./box2-build.sh` builds just those versions. `v1` is always needed for the wallet.
 
-The files in `configs/` run for longer than the pilot did. The exact settings of each pilot run are in
+The files in `configs/` run for longer than these runs did. The exact settings of each run are in
 `results/runs/*/input_config.yaml`; the shorter runs used `SETTLE=120`.
 
 To redraw the plots, run `Rscript plots.R`. `results/csv/` has one row per tx and honest node, and one per tx request;
@@ -98,19 +131,20 @@ To test another version, add a `build` line in `box2-build.sh` and its name in `
 
 | | |
 |---|---|
-| `gen.py`, `configs/` | write a scenario; the 13 written ones |
+| `gen.py`, `configs/` | write a scenario; the 16 written ones |
 | `box1-kernel.sh`, `box2-build.sh`, `box3-run.sh` | prepare, build, run |
 | `analyze.py` | spread, copies and bytes |
 | `requests.py` | how each tx request ended |
 | `plots.R`, `images/` | the plots, made with R from `results/csv/` |
 | `noise.py` | whether the difference between two runs is more than chance |
 | `source.py` | splits txs by an honest or bad first broadcaster |
-| `withhold.patch` | makes the bad peers (simulation only) |
+| `withhold.patch` | makes the stalling (`late`) and silent peers (simulation only) |
+| `slow.patch` | makes the slow peers (simulation only) |
 | `instrument.patch` | adds request log lines (simulation only) |
 | `monerosim-stop-mining.patch` | lets miners stop at a set time |
 | `results/` | numbers, settings and build checksums of each run |
 
-The raw logs are about 1 GB and are not in the repo.
+The raw logs are about 1.6 GB and are not in the repo.
 
 ## Licence
 

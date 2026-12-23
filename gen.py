@@ -3,8 +3,10 @@
 
 usage: gen.py ARM OUT [--nodes 125] [--seed 12345] [--bad 0.1] [--rate 0.3] [--window 30]
 ARM is a daemon, optionally followed by a kind of bad peer: v1, v2, master, p11924, p11925, both, mixed (half v1,
-half v2); then -silent (some relays never answer requests) or -late (some send an empty reply after 22-27 s).
+half v2); then -silent (some relays never answer requests), -late (some send an empty reply after 22-27 s) or
+-slow (some are honest but take 7-8 s to deliver a tx).
 Example: p11924-late. The bad daemons are always built from master, so only the honest nodes' code differs.
+Slow relays run the same version as the other nodes.
 """
 import argparse, random
 import yaml
@@ -21,7 +23,8 @@ p.add_argument("--window", type=int, default=30, help="minutes measured, from 5h
 p.add_argument("--reachable", type=float, default=0.15, help="share of users and relays that accept inbound")
 a = p.parse_args()
 good, _, badkind = a.arm.partition("-")
-if good not in ("v1", "v2", "master", "p11924", "p11925", "both", "mixed") or badkind not in ("", "silent", "late"):
+if good not in ("v1", "v2", "master", "p11924", "p11925", "both", "mixed") or badkind not in ("", "silent", "late", "slow") \
+        or (badkind == "slow" and good not in ("master", "p11924", "both")):
     p.error(f"unknown arm {a.arm}")
 users = a.nodes // 5
 interval = max(1, round(users / a.rate))
@@ -33,7 +36,8 @@ binary = {n: "monerod-v2" if good == "mixed" else f"monerod-{good}" for n in nod
 if good == "mixed":
     binary.update({n: "monerod-v1" for n in rng.sample(nodes, len(nodes) // 2)})
 if badkind:
-    binary.update({n: f"monerod-{badkind}" for n in rng.sample(r, round(a.bad * len(nodes)))})
+    odd = f"monerod-slow{good}" if badkind == "slow" else f"monerod-{badkind}"
+    binary.update({n: odd for n in rng.sample(r, round(a.bad * len(nodes)))})
 agents = {}
 for i, n in enumerate(nodes):
     d = {"daemon": binary[n]}
@@ -68,5 +72,5 @@ cfg = {"general": {"stop_time": f"{300 + a.window + 10}m", "simulation_seed": a.
        "agents": agents}
 with open(a.out, "w") as f:
     yaml.safe_dump(cfg, f, sort_keys=False, width=1000)
-bad = sum(b in ("monerod-silent", "monerod-late") for b in binary.values())
-print(f"{a.out}: {len(nodes)} nodes, {users} users, {sum(b == 'monerod-v1' for b in binary.values())} v1, {bad} bad")
+bad = sum(b.startswith(("monerod-silent", "monerod-late", "monerod-slow")) for b in binary.values())
+print(f"{a.out}: {len(nodes)} nodes, {users} users, {sum(b == 'monerod-v1' for b in binary.values())} v1, {bad} bad or slow")

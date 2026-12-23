@@ -1,0 +1,298 @@
+{
+ "run": "20261223_170335_p11924-slow-125",
+ "honest_nodes": 136,
+ "bad_nodes": 0,
+ "already_held_pairs_left_out": 1931,
+ "txs": 340,
+ "submit_to_first_fluff_s": {
+  "median": 0.62,
+  "p95": 1.76,
+  "p99": 2.2,
+  "max": 2.53
+ },
+ "seconds_from_first_fluff_to_reach": {
+  "50%": {
+   "median": 2.13,
+   "p95": 10.39,
+   "p99": 11.02,
+   "max": 11.53,
+   "txs": 340
+  },
+  "90%": {
+   "median": 3.62,
+   "p95": 11.94,
+   "p99": 13.21,
+   "max": 13.57,
+   "txs": 340
+  },
+  "95%": {
+   "median": 6.87,
+   "p95": 12.5,
+   "p99": 14.18,
+   "max": 17.27,
+   "txs": 340
+  },
+  "99%": {
+   "median": 8.71,
+   "p95": 15.42,
+   "p99": 17.22,
+   "max": 18.54,
+   "txs": 340
+  }
+ },
+ "mean_percent_of_nodes_reached_within_s": {
+  "1": 7.68,
+  "2": 39.16,
+  "3": 67.79,
+  "4": 77.83,
+  "5": 80.61,
+  "6": 81.79,
+  "8": 85.91,
+  "10": 92.58,
+  "15": 99.82,
+  "20": 100.0,
+  "30": 100.0,
+  "60": 100.0,
+  "120": 100.0
+ },
+ "worst_tx_percent_reached_within_s": {
+  "1": 0.0,
+  "2": 0.0,
+  "3": 0.0,
+  "4": 0.0,
+  "5": 0.0,
+  "6": 0.0,
+  "8": 0.0,
+  "10": 14.39,
+  "15": 92.54,
+  "20": 100.0,
+  "30": 100.0,
+  "60": 100.0,
+  "120": 100.0
+ },
+ "first_fluff_to_first_announcement_s": {
+  "median": 1.87,
+  "p95": 9.24,
+  "p99": 11.21,
+  "max": 14.19
+ },
+ "announcement_to_request_s": {
+  "median": 0.0,
+  "p95": 0.0,
+  "p99": 0.0,
+  "max": 0.0
+ },
+ "request_to_tx_s": {
+  "median": 0.28,
+  "p95": 0.54,
+  "p99": 7.9,
+  "max": 8.42
+ },
+ "first_to_second_announcement_s": {
+  "median": 0.17,
+  "p95": 5.92,
+  "p99": 7.35,
+  "max": 9.98
+ },
+ "requests": 48728,
+ "requests_ended_percent": {
+  "delivered": 91.95,
+  "other_peer_delivered": 7.99,
+  "closed": 0.06,
+  "empty_reply": 0.0
+ },
+ "requests_open_after_s_percent": {
+  "1": 10.95,
+  "5": 10.73,
+  "10": 0.0,
+  "15": 0.0,
+  "30": 0.0
+ },
+ "node_tx_pairs_by_request_count": {
+  "1": 40883,
+  "2": 3921,
+  "3": 1
+ },
+ "other_announcers_while_waiting": {
+  "median": 0,
+  "p95": 10,
+  "p99": 57,
+  "max": 73
+ },
+ "node_tx_pairs_over_5s_after_announcement_percent": 11.319,
+ "of_those_with_a_failed_request": 3892,
+ "never_received": 0,
+ "never_received_though_announced": 0,
+ "slowest": [
+  {
+   "wait_s": 13.4,
+   "tx": "f19a263de8a7",
+   "node": "monero-relay-091",
+   "announcers": 52,
+   "requests_start_took_end": [
+    [
+     1.6,
+     2.9,
+     "closed"
+    ],
+    [
+     9.5,
+     5.5,
+     "other_peer_delivered"
+    ],
+    [
+     14.6,
+     0.4,
+     "delivered"
+    ]
+   ]
+  },
+  {
+   "wait_s": 10.3,
+   "tx": "56ce3db3d437",
+   "node": "monero-relay-087",
+   "announcers": 3,
+   "requests_start_took_end": [
+    [
+     1.3,
+     0.6,
+     "closed"
+    ],
+    [
+     11.2,
+     0.4,
+     "delivered"
+    ]
+   ]
+  },
+  {
+   "wait_s": 9.8,
+   "tx": "e345a5757649",
+   "node": "monero-user-011",
+   "announcers": 2,
+   "requests_start_took_end": [
+    [
+     0.5,
+     1.7,
+     "closed"
+    ],
+    [
+     10.1,
+     0.2,
+     "delivered"
+    ]
+   ]
+  },
+  {
+   "wait_s": 8.7,
+   "tx": "4d75f4bf56f9",
+   "node": "monero-relay-092",
+   "announcers": 2,
+   "requests_start_took_end": [
+    [
+     0.0,
+     1.3,
+     "closed"
+    ],
+    [
+     8.5,
+     0.2,
+     "delivered"
+    ]
+   ]
+  },
+  {
+   "wait_s": 8.4,
+   "tx": "cb10d3d8a380",
+   "node": "monero-relay-037",
+   "announcers": 12,
+   "requests_start_took_end": [
+    [
+     3.9,
+     8.4,
+     "delivered"
+    ]
+   ]
+  },
+  {
+   "wait_s": 8.4,
+   "tx": "81a07b890d48",
+   "node": "monero-user-022",
+   "announcers": 12,
+   "requests_start_took_end": [
+    [
+     2.0,
+     0.0,
+     "closed"
+    ],
+    [
+     2.3,
+     8.1,
+     "delivered"
+    ]
+   ]
+  },
+  {
+   "wait_s": 8.4,
+   "tx": "74a493caa1ab",
+   "node": "monero-relay-085",
+   "announcers": 1,
+   "requests_start_took_end": [
+    [
+     1.0,
+     8.4,
+     "delivered"
+    ]
+   ]
+  },
+  {
+   "wait_s": 8.4,
+   "tx": "6628e57d6997",
+   "node": "monero-relay-055",
+   "announcers": 12,
+   "requests_start_took_end": [
+    [
+     2.3,
+     8.4,
+     "delivered"
+    ],
+    [
+     8.1,
+     2.6,
+     "other_peer_delivered"
+    ]
+   ]
+  },
+  {
+   "wait_s": 8.3,
+   "tx": "a86534b0599e",
+   "node": "monero-relay-059",
+   "announcers": 12,
+   "requests_start_took_end": [
+    [
+     10.4,
+     8.3,
+     "delivered"
+    ]
+   ]
+  },
+  {
+   "wait_s": 8.3,
+   "tx": "9330d56b4305",
+   "node": "monero-relay-043",
+   "announcers": 58,
+   "requests_start_took_end": [
+    [
+     2.0,
+     8.3,
+     "delivered"
+    ],
+    [
+     7.4,
+     2.8,
+     "other_peer_delivered"
+    ]
+   ]
+  }
+ ]
+}

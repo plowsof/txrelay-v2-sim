@@ -1,0 +1,697 @@
+general:
+  stop_time: 322m
+  simulation_seed: 12345
+  bootstrap_end_time: 4h
+  enable_dns_server: true
+  shadow_log_level: warning
+  progress: true
+  runahead: 100ms
+  process_threads: 2
+  reachable_fraction: 0.15
+  native_preemption: true
+  daemon_defaults:
+    log-level: '*:WARNING,default:INFO,blockchain:INFO,txpool:INFO,net.p2p.msg:INFO,net.p2p.traffic:INFO,daemon.rpc:INFO,global:INFO,stacktrace:INFO,logging:INFO,msgwriter:INFO,verify:FATAL,serialization:FATAL,perf.*:FATAL'
+    max-log-file-size: 0
+    db-sync-mode: fastest
+    no-zmq: true
+    non-interactive: true
+  wallet_defaults:
+    log-level: 0
+network:
+  path: gml_processing/1200_nodes_caida_with_loops.gml
+  peer_mode: Dynamic
+agents:
+  miner-001:
+    daemon: monerod-p11924
+    wallet: monero-wallet-rpc-v1
+    can_receive_distributions: true
+    script: agents.autonomous_miner
+    start_time: 0s
+    hashrate: 20
+    attributes:
+      stop_mining_at: '17400'
+  miner-002:
+    daemon: monerod-p11924
+    wallet: monero-wallet-rpc-v1
+    can_receive_distributions: true
+    script: agents.autonomous_miner
+    start_time: 1s
+    hashrate: 20
+    attributes:
+      stop_mining_at: '17400'
+  miner-003:
+    daemon: monerod-p11924
+    wallet: monero-wallet-rpc-v1
+    can_receive_distributions: true
+    script: agents.autonomous_miner
+    start_time: 2s
+    hashrate: 20
+    attributes:
+      stop_mining_at: '17400'
+  miner-004:
+    daemon: monerod-p11924
+    wallet: monero-wallet-rpc-v1
+    can_receive_distributions: true
+    script: agents.autonomous_miner
+    start_time: 3s
+    hashrate: 20
+    attributes:
+      stop_mining_at: '17400'
+  miner-005:
+    daemon: monerod-p11924
+    wallet: monero-wallet-rpc-v1
+    can_receive_distributions: true
+    script: agents.autonomous_miner
+    start_time: 4s
+    hashrate: 20
+    attributes:
+      stop_mining_at: '17400'
+  user-001:
+    daemon: monerod-p11924
+    wallet: monero-wallet-rpc-v1
+    can_receive_distributions: true
+    script: agents.regular_user
+    start_time: 2400s
+    transaction_interval: 83
+    activity_start_time: 18000
+    attributes:
+      tx_send_probability: '1.0'
+      min_transaction_amount: '0.05'
+      max_transaction_amount: '0.3'
+  user-002:
+    daemon: monerod-p11924
+    wallet: monero-wallet-rpc-v1
+    can_receive_distributions: true
+    script: agents.regular_user
+    start_time: 2415s
+    transaction_interval: 83
+    activity_start_time: 18003
+    attributes:
+      tx_send_probability: '1.0'
+      min_transaction_amount: '0.05'
+      max_transaction_amount: '0.3'
+  user-003:
+    daemon: monerod-p11924
+    wallet: monero-wallet-rpc-v1
+    can_receive_distributions: true
+    script: agents.regular_user
+    start_time: 2430s
+    transaction_interval: 83
+    activity_start_time: 18006
+    attributes:
+      tx_send_probability: '1.0'
+      min_transaction_amount: '0.05'
+      max_transaction_amount: '0.3'
+  user-004:
+    daemon: monerod-p11924
+    wallet: monero-wallet-rpc-v1
+    can_receive_distributions: true
+    script: agents.regular_user
+    start_time: 2445s
+    transaction_interval: 83
+    activity_start_time: 18009
+    attributes:
+      tx_send_probability: '1.0'
+      min_transaction_amount: '0.05'
+      max_transaction_amount: '0.3'
+  user-005:
+    daemon: monerod-p11924
+    wallet: monero-wallet-rpc-v1
+    can_receive_distributions: true
+    script: agents.regular_user
+    start_time: 2460s
+    transaction_interval: 83
+    activity_start_time: 18013
+    attributes:
+      tx_send_probability: '1.0'
+      min_transaction_amount: '0.05'
+      max_transaction_amount: '0.3'
+  user-006:
+    daemon: monerod-p11924
+    wallet: monero-wallet-rpc-v1
+    can_receive_distributions: true
+    script: agents.regular_user
+    start_time: 2475s
+    transaction_interval: 83
+    activity_start_time: 18016
+    attributes:
+      tx_send_probability: '1.0'
+      min_transaction_amount: '0.05'
+      max_transaction_amount: '0.3'
+  user-007:
+    daemon: monerod-p11924
+    wallet: monero-wallet-rpc-v1
+    can_receive_distributions: true
+    script: agents.regular_user
+    start_time: 2490s
+    transaction_interval: 83
+    activity_start_time: 18019
+    attributes:
+      tx_send_probability: '1.0'
+      min_transaction_amount: '0.05'
+      max_transaction_amount: '0.3'
+  user-008:
+    daemon: monerod-p11924
+    wallet: monero-wallet-rpc-v1
+    can_receive_distributions: true
+    script: agents.regular_user
+    start_time: 2505s
+    transaction_interval: 83
+    activity_start_time: 18023
+    attributes:
+      tx_send_probability: '1.0'
+      min_transaction_amount: '0.05'
+      max_transaction_amount: '0.3'
+  user-009:
+    daemon: monerod-p11924
+    wallet: monero-wallet-rpc-v1
+    can_receive_distributions: true
+    script: agents.regular_user
+    start_time: 2520s
+    transaction_interval: 83
+    activity_start_time: 18026
+    attributes:
+      tx_send_probability: '1.0'
+      min_transaction_amount: '0.05'
+      max_transaction_amount: '0.3'
+  user-010:
+    daemon: monerod-p11924
+    wallet: monero-wallet-rpc-v1
+    can_receive_distributions: true
+    script: agents.regular_user
+    start_time: 2535s
+    transaction_interval: 83
+    activity_start_time: 18029
+    attributes:
+      tx_send_probability: '1.0'
+      min_transaction_amount: '0.05'
+      max_transaction_amount: '0.3'
+  user-011:
+    daemon: monerod-p11924
+    wallet: monero-wallet-rpc-v1
+    can_receive_distributions: true
+    script: agents.regular_user
+    start_time: 2550s
+    transaction_interval: 83
+    activity_start_time: 18033
+    attributes:
+      tx_send_probability: '1.0'
+      min_transaction_amount: '0.05'
+      max_transaction_amount: '0.3'
+  user-012:
+    daemon: monerod-p11924
+    wallet: monero-wallet-rpc-v1
+    can_receive_distributions: true
+    script: agents.regular_user
+    start_time: 2565s
+    transaction_interval: 83
+    activity_start_time: 18036
+    attributes:
+      tx_send_probability: '1.0'
+      min_transaction_amount: '0.05'
+      max_transaction_amount: '0.3'
+  user-013:
+    daemon: monerod-p11924
+    wallet: monero-wallet-rpc-v1
+    can_receive_distributions: true
+    script: agents.regular_user
+    start_time: 2580s
+    transaction_interval: 83
+    activity_start_time: 18039
+    attributes:
+      tx_send_probability: '1.0'
+      min_transaction_amount: '0.05'
+      max_transaction_amount: '0.3'
+  user-014:
+    daemon: monerod-p11924
+    wallet: monero-wallet-rpc-v1
+    can_receive_distributions: true
+    script: agents.regular_user
+    start_time: 2595s
+    transaction_interval: 83
+    activity_start_time: 18043
+    attributes:
+      tx_send_probability: '1.0'
+      min_transaction_amount: '0.05'
+      max_transaction_amount: '0.3'
+  user-015:
+    daemon: monerod-p11924
+    wallet: monero-wallet-rpc-v1
+    can_receive_distributions: true
+    script: agents.regular_user
+    start_time: 2610s
+    transaction_interval: 83
+    activity_start_time: 18046
+    attributes:
+      tx_send_probability: '1.0'
+      min_transaction_amount: '0.05'
+      max_transaction_amount: '0.3'
+  user-016:
+    daemon: monerod-p11924
+    wallet: monero-wallet-rpc-v1
+    can_receive_distributions: true
+    script: agents.regular_user
+    start_time: 2625s
+    transaction_interval: 83
+    activity_start_time: 18049
+    attributes:
+      tx_send_probability: '1.0'
+      min_transaction_amount: '0.05'
+      max_transaction_amount: '0.3'
+  user-017:
+    daemon: monerod-p11924
+    wallet: monero-wallet-rpc-v1
+    can_receive_distributions: true
+    script: agents.regular_user
+    start_time: 2640s
+    transaction_interval: 83
+    activity_start_time: 18053
+    attributes:
+      tx_send_probability: '1.0'
+      min_transaction_amount: '0.05'
+      max_transaction_amount: '0.3'
+  user-018:
+    daemon: monerod-p11924
+    wallet: monero-wallet-rpc-v1
+    can_receive_distributions: true
+    script: agents.regular_user
+    start_time: 2655s
+    transaction_interval: 83
+    activity_start_time: 18056
+    attributes:
+      tx_send_probability: '1.0'
+      min_transaction_amount: '0.05'
+      max_transaction_amount: '0.3'
+  user-019:
+    daemon: monerod-p11924
+    wallet: monero-wallet-rpc-v1
+    can_receive_distributions: true
+    script: agents.regular_user
+    start_time: 2670s
+    transaction_interval: 83
+    activity_start_time: 18059
+    attributes:
+      tx_send_probability: '1.0'
+      min_transaction_amount: '0.05'
+      max_transaction_amount: '0.3'
+  user-020:
+    daemon: monerod-p11924
+    wallet: monero-wallet-rpc-v1
+    can_receive_distributions: true
+    script: agents.regular_user
+    start_time: 2685s
+    transaction_interval: 83
+    activity_start_time: 18063
+    attributes:
+      tx_send_probability: '1.0'
+      min_transaction_amount: '0.05'
+      max_transaction_amount: '0.3'
+  user-021:
+    daemon: monerod-p11924
+    wallet: monero-wallet-rpc-v1
+    can_receive_distributions: true
+    script: agents.regular_user
+    start_time: 2700s
+    transaction_interval: 83
+    activity_start_time: 18066
+    attributes:
+      tx_send_probability: '1.0'
+      min_transaction_amount: '0.05'
+      max_transaction_amount: '0.3'
+  user-022:
+    daemon: monerod-p11924
+    wallet: monero-wallet-rpc-v1
+    can_receive_distributions: true
+    script: agents.regular_user
+    start_time: 2715s
+    transaction_interval: 83
+    activity_start_time: 18069
+    attributes:
+      tx_send_probability: '1.0'
+      min_transaction_amount: '0.05'
+      max_transaction_amount: '0.3'
+  user-023:
+    daemon: monerod-p11924
+    wallet: monero-wallet-rpc-v1
+    can_receive_distributions: true
+    script: agents.regular_user
+    start_time: 2730s
+    transaction_interval: 83
+    activity_start_time: 18073
+    attributes:
+      tx_send_probability: '1.0'
+      min_transaction_amount: '0.05'
+      max_transaction_amount: '0.3'
+  user-024:
+    daemon: monerod-p11924
+    wallet: monero-wallet-rpc-v1
+    can_receive_distributions: true
+    script: agents.regular_user
+    start_time: 2745s
+    transaction_interval: 83
+    activity_start_time: 18076
+    attributes:
+      tx_send_probability: '1.0'
+      min_transaction_amount: '0.05'
+      max_transaction_amount: '0.3'
+  user-025:
+    daemon: monerod-p11924
+    wallet: monero-wallet-rpc-v1
+    can_receive_distributions: true
+    script: agents.regular_user
+    start_time: 2760s
+    transaction_interval: 83
+    activity_start_time: 18079
+    attributes:
+      tx_send_probability: '1.0'
+      min_transaction_amount: '0.05'
+      max_transaction_amount: '0.3'
+  relay-001:
+    daemon: monerod-p11924
+    start_time: 60s
+  relay-002:
+    daemon: monerod-silent
+    start_time: 70s
+  relay-003:
+    daemon: monerod-p11924
+    start_time: 80s
+  relay-004:
+    daemon: monerod-p11924
+    start_time: 90s
+  relay-005:
+    daemon: monerod-p11924
+    start_time: 100s
+  relay-006:
+    daemon: monerod-p11924
+    start_time: 110s
+  relay-007:
+    daemon: monerod-p11924
+    start_time: 120s
+  relay-008:
+    daemon: monerod-p11924
+    start_time: 130s
+  relay-009:
+    daemon: monerod-p11924
+    start_time: 140s
+  relay-010:
+    daemon: monerod-p11924
+    start_time: 150s
+  relay-011:
+    daemon: monerod-p11924
+    start_time: 160s
+  relay-012:
+    daemon: monerod-p11924
+    start_time: 170s
+  relay-013:
+    daemon: monerod-p11924
+    start_time: 180s
+  relay-014:
+    daemon: monerod-p11924
+    start_time: 190s
+  relay-015:
+    daemon: monerod-p11924
+    start_time: 200s
+  relay-016:
+    daemon: monerod-silent
+    start_time: 210s
+  relay-017:
+    daemon: monerod-p11924
+    start_time: 220s
+  relay-018:
+    daemon: monerod-p11924
+    start_time: 230s
+  relay-019:
+    daemon: monerod-p11924
+    start_time: 240s
+  relay-020:
+    daemon: monerod-p11924
+    start_time: 250s
+  relay-021:
+    daemon: monerod-silent
+    start_time: 260s
+  relay-022:
+    daemon: monerod-p11924
+    start_time: 270s
+  relay-023:
+    daemon: monerod-p11924
+    start_time: 280s
+  relay-024:
+    daemon: monerod-p11924
+    start_time: 290s
+  relay-025:
+    daemon: monerod-silent
+    start_time: 300s
+  relay-026:
+    daemon: monerod-p11924
+    start_time: 310s
+  relay-027:
+    daemon: monerod-p11924
+    start_time: 320s
+  relay-028:
+    daemon: monerod-p11924
+    start_time: 330s
+  relay-029:
+    daemon: monerod-p11924
+    start_time: 340s
+  relay-030:
+    daemon: monerod-p11924
+    start_time: 350s
+  relay-031:
+    daemon: monerod-p11924
+    start_time: 360s
+  relay-032:
+    daemon: monerod-p11924
+    start_time: 370s
+  relay-033:
+    daemon: monerod-p11924
+    start_time: 380s
+  relay-034:
+    daemon: monerod-silent
+    start_time: 390s
+  relay-035:
+    daemon: monerod-silent
+    start_time: 400s
+  relay-036:
+    daemon: monerod-p11924
+    start_time: 410s
+  relay-037:
+    daemon: monerod-p11924
+    start_time: 420s
+  relay-038:
+    daemon: monerod-p11924
+    start_time: 430s
+  relay-039:
+    daemon: monerod-silent
+    start_time: 440s
+  relay-040:
+    daemon: monerod-p11924
+    start_time: 450s
+  relay-041:
+    daemon: monerod-p11924
+    start_time: 460s
+  relay-042:
+    daemon: monerod-p11924
+    start_time: 470s
+  relay-043:
+    daemon: monerod-p11924
+    start_time: 480s
+  relay-044:
+    daemon: monerod-p11924
+    start_time: 490s
+  relay-045:
+    daemon: monerod-p11924
+    start_time: 500s
+  relay-046:
+    daemon: monerod-p11924
+    start_time: 510s
+  relay-047:
+    daemon: monerod-p11924
+    start_time: 520s
+  relay-048:
+    daemon: monerod-silent
+    start_time: 530s
+  relay-049:
+    daemon: monerod-p11924
+    start_time: 540s
+  relay-050:
+    daemon: monerod-p11924
+    start_time: 550s
+  relay-051:
+    daemon: monerod-p11924
+    start_time: 560s
+  relay-052:
+    daemon: monerod-p11924
+    start_time: 570s
+  relay-053:
+    daemon: monerod-p11924
+    start_time: 580s
+  relay-054:
+    daemon: monerod-silent
+    start_time: 590s
+  relay-055:
+    daemon: monerod-p11924
+    start_time: 600s
+  relay-056:
+    daemon: monerod-silent
+    start_time: 610s
+  relay-057:
+    daemon: monerod-p11924
+    start_time: 620s
+  relay-058:
+    daemon: monerod-p11924
+    start_time: 630s
+  relay-059:
+    daemon: monerod-p11924
+    start_time: 640s
+  relay-060:
+    daemon: monerod-p11924
+    start_time: 650s
+  relay-061:
+    daemon: monerod-p11924
+    start_time: 660s
+  relay-062:
+    daemon: monerod-p11924
+    start_time: 670s
+  relay-063:
+    daemon: monerod-p11924
+    start_time: 680s
+  relay-064:
+    daemon: monerod-p11924
+    start_time: 690s
+  relay-065:
+    daemon: monerod-p11924
+    start_time: 700s
+  relay-066:
+    daemon: monerod-p11924
+    start_time: 710s
+  relay-067:
+    daemon: monerod-p11924
+    start_time: 720s
+  relay-068:
+    daemon: monerod-p11924
+    start_time: 730s
+  relay-069:
+    daemon: monerod-p11924
+    start_time: 740s
+  relay-070:
+    daemon: monerod-p11924
+    start_time: 750s
+  relay-071:
+    daemon: monerod-p11924
+    start_time: 760s
+  relay-072:
+    daemon: monerod-silent
+    start_time: 770s
+  relay-073:
+    daemon: monerod-silent
+    start_time: 780s
+  relay-074:
+    daemon: monerod-p11924
+    start_time: 790s
+  relay-075:
+    daemon: monerod-p11924
+    start_time: 800s
+  relay-076:
+    daemon: monerod-p11924
+    start_time: 810s
+  relay-077:
+    daemon: monerod-p11924
+    start_time: 820s
+  relay-078:
+    daemon: monerod-p11924
+    start_time: 830s
+  relay-079:
+    daemon: monerod-p11924
+    start_time: 840s
+  relay-080:
+    daemon: monerod-p11924
+    start_time: 850s
+  relay-081:
+    daemon: monerod-p11924
+    start_time: 860s
+  relay-082:
+    daemon: monerod-p11924
+    start_time: 870s
+  relay-083:
+    daemon: monerod-p11924
+    start_time: 880s
+  relay-084:
+    daemon: monerod-p11924
+    start_time: 890s
+  relay-085:
+    daemon: monerod-p11924
+    start_time: 900s
+  relay-086:
+    daemon: monerod-p11924
+    start_time: 910s
+  relay-087:
+    daemon: monerod-p11924
+    start_time: 920s
+  relay-088:
+    daemon: monerod-p11924
+    start_time: 930s
+  relay-089:
+    daemon: monerod-p11924
+    start_time: 940s
+  relay-090:
+    daemon: monerod-p11924
+    start_time: 950s
+  relay-091:
+    daemon: monerod-p11924
+    start_time: 960s
+  relay-092:
+    daemon: monerod-p11924
+    start_time: 970s
+  relay-093:
+    daemon: monerod-p11924
+    start_time: 980s
+  relay-094:
+    daemon: monerod-silent
+    start_time: 990s
+  relay-095:
+    daemon: monerod-p11924
+    start_time: 1000s
+  relay-096:
+    daemon: monerod-p11924
+    start_time: 1010s
+  relay-097:
+    daemon: monerod-p11924
+    start_time: 1020s
+  relay-098:
+    daemon: monerod-p11924
+    start_time: 1030s
+  relay-099:
+    daemon: monerod-p11924
+    start_time: 1040s
+  relay-100:
+    daemon: monerod-p11924
+    start_time: 1050s
+  monero-seed-001:
+    daemon: monerod-p11924
+    start_time: 0s
+  monero-seed-002:
+    daemon: monerod-p11924
+    start_time: 1s
+  monero-seed-003:
+    daemon: monerod-p11924
+    start_time: 2s
+  monero-seed-004:
+    daemon: monerod-p11924
+    start_time: 3s
+  monero-seed-005:
+    daemon: monerod-p11924
+    start_time: 4s
+  monero-seed-006:
+    daemon: monerod-p11924
+    start_time: 5s
+  miner-distributor:
+    script: agents.miner_distributor
+    wait_time: 4200
+    md_n_recipients: 3
+    md_out_per_tx: 5
+    md_output_amount: 0.5
+    attributes:
+      md_funding_cycle_interval: '60'
+  simulation-monitor:
+    script: agents.simulation_monitor
+    poll_interval: 300
