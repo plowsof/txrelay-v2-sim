@@ -15,19 +15,36 @@ Seven runs on 22-23 December 2026, each with 130 nodes and 6 seed nodes, 0.3 txs
 "Bad peers" means that 10% of nodes announce txs but send an empty reply 22 to 27 s after each request.
 Only honest nodes are counted.
 
-![Empirical CDF of tx arrival time](images/arrival-ecdf.png)
+### How quickly nodes receive a tx
 
-![Kernel density of time to reach 95% of nodes](images/t95-density.png)
+![Share of deliveries finished by each second](images/arrival-ecdf.png)
 
-With bad peers, txs fall into two groups: those that spread normally and those that get stuck for some nodes. 56% of txs on
-master needed more than 10 s to reach 95% of nodes, against 1.6% with #11924 and none with both PRs. The median lands in one
-group or the other, so read it together with this plot.
+The height of a line is the share of deliveries finished by that time. With bad peers, master stays at 87% until about 25 s.
 
-![Tx requests still open](images/open-requests.png)
+### Txs that get stuck
 
-![Change in median time to 95% of nodes](images/median-differences.png)
+![Txs that took more than 10 seconds to reach 95% of nodes](images/stuck-txs.png)
 
-![Tx hash announcements](images/hash-traffic.png)
+With bad peers, 56% of txs on master needed more than 10 s to reach 95% of nodes. With #11924 it is 1.6%, and with both PRs none.
+
+![Smoothed histogram of the time to reach 95% of nodes](images/t95-density.png)
+
+This is a smoothed histogram (a kernel density estimate): a high curve means that many txs took about that long. With bad
+peers there are two humps, because a tx either spreads normally or gets stuck for some nodes. #11924 moves the second hump
+from about 27 s to about 7 s.
+
+### Why they get stuck
+
+![Tx requests still waiting for an answer](images/open-requests.png)
+
+A node asks one peer for a tx and waits. On master, 9% of requests are held by a bad peer for 22 to 27 s. With #11924 the
+node asks another peer after 5 s.
+
+### Data spent on announcements
+
+![Data spent announcing txs](images/hash-traffic.png)
+
+### All runs
 
 | Run | Txs | Median time to 95% of nodes | Nodes with the tx within 10 s | Copies per node | Hash messages per tx |
 |---|---|---|---|---|---|
@@ -39,6 +56,8 @@ group or the other, so read it together with this plot.
 | #11925 | 247 | 3.3 s | 100% | 1.03 | 140 kB |
 | Both PRs | 247 | 3.2 s | 100% | 1.02 | 137 kB |
 
+- With honest peers, no version is measurably faster or slower: every 95% interval for the change in the median includes zero
+  ([numbers](results/median-t95-differences.csv)).
 - #11924 removes most of the delay that bad peers cause.
 - #11925 cuts hash messages by 43% with no measurable slowdown.
 - The PRs work together.
