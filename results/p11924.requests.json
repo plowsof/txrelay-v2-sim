@@ -1,0 +1,125 @@
+{
+ "run": "20261223_030550_p11924-125",
+ "honest_nodes": 136,
+ "bad_nodes": 0,
+ "already_held_pairs_left_out": 1426,
+ "txs": 247,
+ "submit_to_first_fluff_s": {
+  "median": 0.6,
+  "p95": 1.67,
+  "p99": 2.32,
+  "max": 2.68
+ },
+ "seconds_from_first_fluff_to_reach": {
+  "50%": {
+   "median": 1.96,
+   "p95": 2.51,
+   "p99": 3.42,
+   "max": 5.77,
+   "txs": 247
+  },
+  "90%": {
+   "median": 2.92,
+   "p95": 3.89,
+   "p99": 5.39,
+   "max": 6.97,
+   "txs": 247
+  },
+  "95%": {
+   "median": 3.24,
+   "p95": 4.34,
+   "p99": 5.96,
+   "max": 7.28,
+   "txs": 247
+  },
+  "99%": {
+   "median": 3.8,
+   "p95": 5.4,
+   "p99": 6.49,
+   "max": 7.56,
+   "txs": 247
+  }
+ },
+ "mean_percent_of_nodes_reached_within_s": {
+  "1": 9.68,
+  "2": 51.44,
+  "3": 88.69,
+  "4": 97.76,
+  "5": 99.28,
+  "6": 99.75,
+  "8": 100.0,
+  "10": 100.0,
+  "15": 100.0,
+  "20": 100.0,
+  "30": 100.0,
+  "60": 100.0,
+  "120": 100.0
+ },
+ "worst_tx_percent_reached_within_s": {
+  "1": 0.79,
+  "2": 5.56,
+  "3": 8.73,
+  "4": 19.84,
+  "5": 34.13,
+  "6": 57.94,
+  "8": 100.0,
+  "10": 100.0,
+  "15": 100.0,
+  "20": 100.0,
+  "30": 100.0,
+  "60": 100.0,
+  "120": 100.0
+ },
+ "first_fluff_to_first_announcement_s": {
+  "median": 1.69,
+  "p95": 3.18,
+  "p99": 4.4,
+  "max": 7.43
+ },
+ "announcement_to_request_s": {
+  "median": 0.0,
+  "p95": 0.0,
+  "p99": 0.0,
+  "max": 0.0
+ },
+ "request_to_tx_s": {
+  "median": 0.27,
+  "p95": 0.46,
+  "p99": 0.56,
+  "max": 0.56
+ },
+ "first_to_second_announcement_s": {
+  "median": 0.13,
+  "p95": 0.33,
+  "p99": 0.42,
+  "max": 1.3
+ },
+ "requests": 32581,
+ "requests_ended_percent": {
+  "delivered": 99.97,
+  "closed": 0.03,
+  "other_peer_delivered": 0.0
+ },
+ "requests_open_after_s_percent": {
+  "1": 0.0,
+  "5": 0.0,
+  "10": 0.0,
+  "15": 0.0,
+  "30": 0.0
+ },
+ "node_tx_pairs_by_request_count": {
+  "1": 32561,
+  "2": 10
+ },
+ "other_announcers_while_waiting": {
+  "median": 0,
+  "p95": 2,
+  "p99": 3,
+  "max": 10
+ },
+ "node_tx_pairs_over_5s_after_announcement_percent": 0.0,
+ "of_those_with_a_failed_request": 0,
+ "never_received": 0,
+ "never_received_though_announced": 0,
+ "slowest": []
+}

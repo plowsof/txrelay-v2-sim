@@ -1,0 +1,9 @@
+Setting up install-info (6.8-4build1) ...
+cargo 1.100.1 (3acc79c0c 2026-11-05)
+KSM: ready (run=1, pages_to_scan=20000 every 20 ms, ~4096 MB/s)
+Cloning into '/root/monero'...
+monerod-v1: Monero 'Fluorine Fermi' (v0.18.1.0-b1f147d20) sha256 f5176802cf9cad10
+monerod-p11924: Monero 'Fluorine Fermi' (v0.18.1.0-fe8ef1440) sha256 2a575d379874daae
+monerod-both: Monero 'Fluorine Fermi' (v0.18.1.0-fe8ef1440) sha256 6b62a75342092614
+monerod-late: Monero 'Fluorine Fermi' (v0.18.1.0-83d90c7cc) sha256 8ad4cdc779a45c23
+BUILD_OK

@@ -1,0 +1,11 @@
+cargo 1.100.1 (3acc79c0c 2026-11-05)
+KSM: ready (run=1, pages_to_scan=20000 every 20 ms, ~4096 MB/s)
+monerod-v1: Monero 'Fluorine Fermi' (v0.18.1.0-b1f147d20) sha256 f5176802cf9cad10
+monerod-v2: Monero 'Fluorine Fermi' (v0.18.1.0-e392a944e) sha256 4545e00b8df8e3b5
+monerod-master: Monero 'Fluorine Fermi' (v0.18.1.0-83d90c7cc) sha256 af6688b1736f352c
+monerod-p11924: Monero 'Fluorine Fermi' (v0.18.1.0-fe8ef1440) sha256 2a575d379874daae
+monerod-p11925: Monero 'Fluorine Fermi' (v0.18.1.0-9e6770399) sha256 4137399e381a2412
+monerod-both: Monero 'Fluorine Fermi' (v0.18.1.0-fe8ef1440) sha256 6b62a75342092614
+monerod-silent: Monero 'Fluorine Fermi' (v0.18.1.0-83d90c7cc) sha256 2871a4dd8b7ff692
+monerod-late: Monero 'Fluorine Fermi' (v0.18.1.0-83d90c7cc) sha256 8ad4cdc779a45c23
+BUILD_OK

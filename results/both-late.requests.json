@@ -1,0 +1,363 @@
+{
+ "run": "20261223_030450_both-late-125",
+ "honest_nodes": 123,
+ "bad_nodes": 13,
+ "already_held_pairs_left_out": 1907,
+ "txs": 340,
+ "submit_to_first_fluff_s": {
+  "median": 0.64,
+  "p95": 1.8,
+  "p99": 2.2,
+  "max": 2.78
+ },
+ "seconds_from_first_fluff_to_reach": {
+  "50%": {
+   "median": 2.08,
+   "p95": 3.09,
+   "p99": 3.88,
+   "max": 4.77,
+   "txs": 340
+  },
+  "90%": {
+   "median": 3.57,
+   "p95": 7.35,
+   "p99": 7.8,
+   "max": 8.28,
+   "txs": 340
+  },
+  "95%": {
+   "median": 6.71,
+   "p95": 8.55,
+   "p99": 9.15,
+   "max": 9.76,
+   "txs": 340
+  },
+  "99%": {
+   "median": 8.45,
+   "p95": 12.16,
+   "p99": 14.08,
+   "max": 15.35,
+   "txs": 340
+  }
+ },
+ "mean_percent_of_nodes_reached_within_s": {
+  "1": 8.74,
+  "2": 45.01,
+  "3": 79.29,
+  "4": 90.1,
+  "5": 92.59,
+  "6": 93.27,
+  "8": 97.61,
+  "10": 99.43,
+  "15": 99.95,
+  "20": 100.0,
+  "30": 100.0,
+  "60": 100.0,
+  "120": 100.0
+ },
+ "worst_tx_percent_reached_within_s": {
+  "1": 0.0,
+  "2": 0.0,
+  "3": 8.77,
+  "4": 28.95,
+  "5": 56.14,
+  "6": 72.81,
+  "8": 86.78,
+  "10": 95.0,
+  "15": 98.28,
+  "20": 100.0,
+  "30": 100.0,
+  "60": 100.0,
+  "120": 100.0
+ },
+ "first_fluff_to_first_announcement_s": {
+  "median": 1.76,
+  "p95": 3.46,
+  "p99": 4.59,
+  "max": 8.45
+ },
+ "announcement_to_request_s": {
+  "median": 0.0,
+  "p95": 0.0,
+  "p99": 0.0,
+  "max": 0.0
+ },
+ "request_to_tx_s": {
+  "median": 0.27,
+  "p95": 0.46,
+  "p99": 0.56,
+  "max": 0.56
+ },
+ "first_to_second_announcement_s": {
+  "median": 0.15,
+  "p95": 0.9,
+  "p99": 1.9,
+  "max": 4.56
+ },
+ "requests": 43139,
+ "requests_ended_percent": {
+  "delivered": 93.57,
+  "other_peer_delivered": 6.37,
+  "closed": 0.06
+ },
+ "requests_open_after_s_percent": {
+  "1": 6.39,
+  "5": 6.36,
+  "10": 0.22,
+  "15": 0.0,
+  "30": 0.0
+ },
+ "node_tx_pairs_by_request_count": {
+  "1": 37686,
+  "2": 2588,
+  "3": 91,
+  "4+": 1
+ },
+ "other_announcers_while_waiting": {
+  "median": 0,
+  "p95": 11,
+  "p99": 58,
+  "max": 74
+ },
+ "node_tx_pairs_over_5s_after_announcement_percent": 6.344,
+ "of_those_with_a_failed_request": 2652,
+ "never_received": 0,
+ "never_received_though_announced": 0,
+ "slowest": [
+  {
+   "wait_s": 17.4,
+   "tx": "8841e3df30b9",
+   "node": "monero-relay-099",
+   "announcers": 70,
+   "requests_start_took_end": [
+    [
+     1.6,
+     17.4,
+     "other_peer_delivered"
+    ],
+    [
+     6.7,
+     12.2,
+     "other_peer_delivered"
+    ],
+    [
+     13.8,
+     5.1,
+     "other_peer_delivered"
+    ],
+    [
+     18.8,
+     0.1,
+     "delivered"
+    ]
+   ]
+  },
+  {
+   "wait_s": 14.7,
+   "tx": "7ca0cc094123",
+   "node": "monero-relay-099",
+   "announcers": 67,
+   "requests_start_took_end": [
+    [
+     0.9,
+     14.7,
+     "other_peer_delivered"
+    ],
+    [
+     6.0,
+     9.6,
+     "other_peer_delivered"
+    ],
+    [
+     15.2,
+     0.4,
+     "delivered"
+    ]
+   ]
+  },
+  {
+   "wait_s": 14.5,
+   "tx": "5b6cebd5d7ce",
+   "node": "monero-relay-011",
+   "announcers": 12,
+   "requests_start_took_end": [
+    [
+     2.5,
+     14.5,
+     "other_peer_delivered"
+    ],
+    [
+     8.1,
+     8.9,
+     "other_peer_delivered"
+    ],
+    [
+     16.6,
+     0.4,
+     "delivered"
+    ]
+   ]
+  },
+  {
+   "wait_s": 14.4,
+   "tx": "a92f1fc1c418",
+   "node": "monero-relay-047",
+   "announcers": 12,
+   "requests_start_took_end": [
+    [
+     1.9,
+     14.4,
+     "other_peer_delivered"
+    ],
+    [
+     7.8,
+     8.5,
+     "other_peer_delivered"
+    ],
+    [
+     15.8,
+     0.5,
+     "delivered"
+    ]
+   ]
+  },
+  {
+   "wait_s": 14.3,
+   "tx": "ec9f5cfd5605",
+   "node": "monero-relay-092",
+   "announcers": 12,
+   "requests_start_took_end": [
+    [
+     1.4,
+     14.3,
+     "other_peer_delivered"
+    ],
+    [
+     6.7,
+     9.0,
+     "other_peer_delivered"
+    ],
+    [
+     15.5,
+     0.2,
+     "delivered"
+    ]
+   ]
+  },
+  {
+   "wait_s": 14.1,
+   "tx": "f1cabc428a31",
+   "node": "monero-relay-100",
+   "announcers": 12,
+   "requests_start_took_end": [
+    [
+     2.2,
+     14.1,
+     "other_peer_delivered"
+    ],
+    [
+     8.0,
+     8.3,
+     "other_peer_delivered"
+    ],
+    [
+     16.0,
+     0.3,
+     "delivered"
+    ]
+   ]
+  },
+  {
+   "wait_s": 14.1,
+   "tx": "3ff590c327dd",
+   "node": "monero-relay-047",
+   "announcers": 12,
+   "requests_start_took_end": [
+    [
+     2.8,
+     14.1,
+     "other_peer_delivered"
+    ],
+    [
+     8.0,
+     8.8,
+     "other_peer_delivered"
+    ],
+    [
+     16.5,
+     0.4,
+     "delivered"
+    ]
+   ]
+  },
+  {
+   "wait_s": 14.0,
+   "tx": "50879adeef33",
+   "node": "monero-relay-047",
+   "announcers": 12,
+   "requests_start_took_end": [
+    [
+     1.5,
+     14.0,
+     "other_peer_delivered"
+    ],
+    [
+     7.0,
+     8.5,
+     "other_peer_delivered"
+    ],
+    [
+     15.3,
+     0.2,
+     "delivered"
+    ]
+   ]
+  },
+  {
+   "wait_s": 14.0,
+   "tx": "1c1f4806ea66",
+   "node": "monero-relay-090",
+   "announcers": 12,
+   "requests_start_took_end": [
+    [
+     2.1,
+     14.0,
+     "other_peer_delivered"
+    ],
+    [
+     8.5,
+     7.6,
+     "other_peer_delivered"
+    ],
+    [
+     15.9,
+     0.2,
+     "delivered"
+    ]
+   ]
+  },
+  {
+   "wait_s": 13.9,
+   "tx": "6d7fe84babb2",
+   "node": "monero-relay-043",
+   "announcers": 72,
+   "requests_start_took_end": [
+    [
+     1.6,
+     13.9,
+     "other_peer_delivered"
+    ],
+    [
+     6.6,
+     8.9,
+     "other_peer_delivered"
+    ],
+    [
+     15.2,
+     0.3,
+     "delivered"
+    ]
+   ]
+  }
+ ]
+}

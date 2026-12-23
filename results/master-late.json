@@ -1,0 +1,42 @@
+{
+ "run": "20261222_224907_master-late-125",
+ "nodes": 136,
+ "txs": 515,
+ "txs_reaching_95pct": 515,
+ "copies_per_node_per_tx": 1.03,
+ "t50_s": {
+  "median": 2.934000000001106,
+  "p95": 35.17000000000189,
+  "max": 48.17800000000352
+ },
+ "t95_s": {
+  "median": 23.958000000002357,
+  "p95": 38.72599999999875,
+  "max": 67.90999999999985
+ },
+ "tail_5_95_s": {
+  "median": 5.229999999999563,
+  "p95": 28.287000000000262,
+  "max": 66.3839999999982
+ },
+ "last_node_s": {
+  "median": 30.32300000000032,
+  "p95": 65.04400000000169,
+  "max": 103.27999999999884
+ },
+ "share_of_nodes_over_20s_late": 0.059,
+ "MB_sent_by_message": {
+  "full txs": 231.38,
+  "tx hashes": 143.45,
+  "1002": 36.85,
+  "1001": 4.97,
+  "tx requests": 4.59,
+  "1003": 0.02
+ },
+ "relay_kB_sent_per_node_per_tx": 5.42,
+ "events_whole_run": {
+  "requests_sent": 98443,
+  "withheld": 8390,
+  "late_empty_replies": 8146
+ }
+}

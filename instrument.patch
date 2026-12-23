@@ -1,0 +1,47 @@
+diff --git a/src/cryptonote_protocol/cryptonote_protocol_handler.inl b/src/cryptonote_protocol/cryptonote_protocol_handler.inl
+index 1892df178..bd9378b01 100644
+--- a/src/cryptonote_protocol/cryptonote_protocol_handler.inl
++++ b/src/cryptonote_protocol/cryptonote_protocol_handler.inl
+@@ -955,6 +955,7 @@ namespace cryptonote
+         continue;
+       }
+       missing_tx_hashes.push_back(tx_hash);
++      MLOG_P2P_MESSAGE("SIMTX ann " << tx_hash << " " << context.m_connection_id);
+     }
+ 
+     // Queue missing hashes and request them when the connection is ready.
+@@ -1040,6 +1041,8 @@ namespace cryptonote
+       return 1;
+     }
+ 
++    if (arg.nonce)
++      MLOG_P2P_MESSAGE("SIMTX rep " << context.m_connection_id << " " << arg.nonce << " " << arg.txs.size());
+     const bool processing = m_request_manager.start_processing_txs(context.m_connection_id, arg.nonce, arg.txs.size());
+     bool req_removed = false;
+     epee::unique_scope_guard finish_processing = [&] {
+@@ -1144,6 +1147,8 @@ namespace cryptonote
+     }
+     if (!fluff_txs.empty())
+     {
++      for (const auto &tx_hash : fluff_hashes)
++        MLOG_P2P_MESSAGE("SIMTX pub " << tx_hash << " " << context.m_connection_id);
+       //TODO: add announce usage here
+       arg.dandelionpp_fluff = true;
+       arg.txs = std::move(fluff_txs);
+@@ -2000,6 +2005,8 @@ skip:
+     req.n = tx_req.nonce;
+     req.t = std::move(tx_hashes);
+     MLOG_P2P_MESSAGE("Requesting " << req.t.size() << " transactions via NOTIFY_REQUEST_TX_POOL_TXS (nonce=" << req.n << ")");
++    for (const auto &tx_hash : req.t)
++      MLOG_P2P_MESSAGE("SIMTX req " << tx_hash << " " << context.m_connection_id << " " << req.n);
+     post_notify<NOTIFY_REQUEST_TX_POOL_TXS>(req, context);
+   }
+   //-----------------------------------------------------------------------------------------------------------------------
+@@ -3331,6 +3338,7 @@ page_done:
+   template<class t_core>
+   void t_cryptonote_protocol_handler<t_core>::on_connection_close(cryptonote_connection_context &context)
+   {
++    MLOG_P2P_MESSAGE("SIMTX close " << context.m_connection_id);
+     const auto is_public_peer = [](const connection_context& peer) {
+       return peer.handshake_complete() && peer.m_remote_address.get_zone() == epee::net_utils::zone::public_;
+     };

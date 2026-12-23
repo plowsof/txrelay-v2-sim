@@ -1,0 +1,419 @@
+{
+ "run": "20261222_224907_master-late-125",
+ "honest_nodes": 123,
+ "bad_nodes": 13,
+ "already_held_pairs_left_out": 2831,
+ "txs": 514,
+ "submit_to_first_fluff_s": {
+  "median": 0.85,
+  "p95": 1.7,
+  "p99": 2.16,
+  "max": 2.83
+ },
+ "seconds_from_first_fluff_to_reach": {
+  "50%": {
+   "median": 2.18,
+   "p95": 34.62,
+   "p99": 43.76,
+   "max": 47.81,
+   "txs": 514
+  },
+  "90%": {
+   "median": 3.71,
+   "p95": 36.85,
+   "p99": 52.15,
+   "max": 66.16,
+   "txs": 514
+  },
+  "95%": {
+   "median": 24.73,
+   "p95": 38.15,
+   "p99": 59.87,
+   "max": 67.7,
+   "txs": 514
+  },
+  "99%": {
+   "median": 27.9,
+   "p95": 53.31,
+   "p99": 68.86,
+   "max": 82.31,
+   "txs": 514
+  }
+ },
+ "mean_percent_of_nodes_reached_within_s": {
+  "1": 6.81,
+  "2": 38.56,
+  "3": 71.27,
+  "4": 82.55,
+  "5": 85.3,
+  "6": 86.38,
+  "8": 86.76,
+  "10": 86.77,
+  "15": 86.8,
+  "20": 86.82,
+  "30": 92.88,
+  "60": 99.8,
+  "120": 100.0
+ },
+ "worst_tx_percent_reached_within_s": {
+  "1": 0.0,
+  "2": 0.0,
+  "3": 0.0,
+  "4": 0.0,
+  "5": 0.0,
+  "6": 0.0,
+  "8": 0.0,
+  "10": 0.0,
+  "15": 0.0,
+  "20": 0.0,
+  "30": 0.0,
+  "60": 76.86,
+  "120": 100.0
+ },
+ "first_fluff_to_first_announcement_s": {
+  "median": 1.89,
+  "p95": 5.34,
+  "p99": 41.16,
+  "max": 55.5
+ },
+ "announcement_to_request_s": {
+  "median": 0.0,
+  "p95": 0.0,
+  "p99": 0.0,
+  "max": 0.0
+ },
+ "request_to_tx_s": {
+  "median": 0.27,
+  "p95": 0.47,
+  "p99": 0.56,
+  "max": 0.56
+ },
+ "first_to_second_announcement_s": {
+  "median": 0.17,
+  "p95": 34.4,
+  "p99": 41.17,
+  "max": 54.98
+ },
+ "requests": 66940,
+ "requests_ended_percent": {
+  "delivered": 90.69,
+  "empty_reply": 9.11,
+  "closed": 0.2,
+  "other_peer_delivered": 0.0
+ },
+ "requests_open_after_s_percent": {
+  "1": 9.28,
+  "5": 9.25,
+  "10": 9.2,
+  "15": 9.17,
+  "30": 0.0
+ },
+ "node_tx_pairs_by_request_count": {
+  "1": 54797,
+  "2": 5604,
+  "3": 291,
+  "4+": 15
+ },
+ "other_announcers_while_waiting": {
+  "median": 0,
+  "p95": 11,
+  "p99": 62,
+  "max": 79
+ },
+ "node_tx_pairs_over_5s_after_announcement_percent": 9.299,
+ "of_those_with_a_failed_request": 5789,
+ "never_received": 0,
+ "never_received_though_announced": 0,
+ "slowest": [
+  {
+   "wait_s": 101.5,
+   "tx": "55d90ed6a844",
+   "node": "monero-relay-019",
+   "announcers": 64,
+   "requests_start_took_end": [
+    [
+     1.2,
+     26.3,
+     "empty_reply"
+    ],
+    [
+     27.5,
+     24.7,
+     "empty_reply"
+    ],
+    [
+     52.1,
+     24.8,
+     "empty_reply"
+    ],
+    [
+     76.9,
+     25.2,
+     "empty_reply"
+    ],
+    [
+     102.1,
+     0.6,
+     "delivered"
+    ]
+   ]
+  },
+  {
+   "wait_s": 98.0,
+   "tx": "faac5d0bcabd",
+   "node": "monero-relay-019",
+   "announcers": 64,
+   "requests_start_took_end": [
+    [
+     1.1,
+     22.5,
+     "empty_reply"
+    ],
+    [
+     23.6,
+     25.1,
+     "empty_reply"
+    ],
+    [
+     48.7,
+     25.1,
+     "empty_reply"
+    ],
+    [
+     73.8,
+     24.7,
+     "empty_reply"
+    ],
+    [
+     98.5,
+     0.6,
+     "delivered"
+    ]
+   ]
+  },
+  {
+   "wait_s": 90.7,
+   "tx": "a02a418d08f8",
+   "node": "monero-miner-002",
+   "announcers": 73,
+   "requests_start_took_end": [
+    [
+     4.5,
+     26.0,
+     "empty_reply"
+    ],
+    [
+     44.9,
+     25.1,
+     "empty_reply"
+    ],
+    [
+     70.0,
+     25.0,
+     "empty_reply"
+    ],
+    [
+     95.0,
+     0.2,
+     "delivered"
+    ]
+   ]
+  },
+  {
+   "wait_s": 88.8,
+   "tx": "95130ed7c9dc",
+   "node": "monero-relay-071",
+   "announcers": 66,
+   "requests_start_took_end": [
+    [
+     2.8,
+     23.8,
+     "empty_reply"
+    ],
+    [
+     39.8,
+     26.7,
+     "empty_reply"
+    ],
+    [
+     66.5,
+     24.8,
+     "empty_reply"
+    ],
+    [
+     91.2,
+     0.3,
+     "delivered"
+    ]
+   ]
+  },
+  {
+   "wait_s": 84.2,
+   "tx": "f6f92df2b7ed",
+   "node": "monero-relay-099",
+   "announcers": 73,
+   "requests_start_took_end": [
+    [
+     3.1,
+     24.3,
+     "empty_reply"
+    ],
+    [
+     37.4,
+     25.2,
+     "empty_reply"
+    ],
+    [
+     62.6,
+     24.6,
+     "empty_reply"
+    ],
+    [
+     87.1,
+     0.2,
+     "delivered"
+    ]
+   ]
+  },
+  {
+   "wait_s": 80.2,
+   "tx": "8520577aefec",
+   "node": "monero-monero-seed-004",
+   "announcers": 69,
+   "requests_start_took_end": [
+    [
+     4.3,
+     25.2,
+     "empty_reply"
+    ],
+    [
+     31.9,
+     27.2,
+     "empty_reply"
+    ],
+    [
+     59.1,
+     24.9,
+     "empty_reply"
+    ],
+    [
+     84.0,
+     0.4,
+     "delivered"
+    ]
+   ]
+  },
+  {
+   "wait_s": 78.8,
+   "tx": "1fc8f0e4d6bd",
+   "node": "monero-monero-seed-001",
+   "announcers": 63,
+   "requests_start_took_end": [
+    [
+     3.5,
+     23.7,
+     "empty_reply"
+    ],
+    [
+     30.0,
+     27.3,
+     "empty_reply"
+    ],
+    [
+     57.4,
+     24.5,
+     "empty_reply"
+    ],
+    [
+     81.9,
+     0.5,
+     "delivered"
+    ]
+   ]
+  },
+  {
+   "wait_s": 77.1,
+   "tx": "f77b131e7cf3",
+   "node": "monero-relay-099",
+   "announcers": 70,
+   "requests_start_took_end": [
+    [
+     2.2,
+     27.0,
+     "empty_reply"
+    ],
+    [
+     30.6,
+     23.8,
+     "empty_reply"
+    ],
+    [
+     54.3,
+     24.6,
+     "empty_reply"
+    ],
+    [
+     78.9,
+     0.3,
+     "delivered"
+    ]
+   ]
+  },
+  {
+   "wait_s": 76.8,
+   "tx": "7f9fa3d3e042",
+   "node": "monero-monero-seed-006",
+   "announcers": 68,
+   "requests_start_took_end": [
+    [
+     1.1,
+     26.9,
+     "empty_reply"
+    ],
+    [
+     28.0,
+     24.8,
+     "empty_reply"
+    ],
+    [
+     52.7,
+     24.9,
+     "empty_reply"
+    ],
+    [
+     77.6,
+     0.3,
+     "delivered"
+    ]
+   ]
+  },
+  {
+   "wait_s": 75.7,
+   "tx": "95594d7aefae",
+   "node": "monero-relay-081",
+   "announcers": 56,
+   "requests_start_took_end": [
+    [
+     6.1,
+     25.7,
+     "empty_reply"
+    ],
+    [
+     31.8,
+     24.8,
+     "empty_reply"
+    ],
+    [
+     56.6,
+     25.0,
+     "empty_reply"
+    ],
+    [
+     81.6,
+     0.2,
+     "delivered"
+    ]
+   ]
+  }
+ ]
+}

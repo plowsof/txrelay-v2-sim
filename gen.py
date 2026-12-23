@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+"""Write one monerosim scenario. Every arm has the same nodes, start times and seed; only the binaries differ.
+
+usage: gen.py ARM OUT [--nodes 125] [--seed 12345] [--bad 0.1] [--rate 0.3] [--window 30]
+ARM is a daemon, optionally followed by a kind of bad peer: v1, v2, master, p11924, p11925, both, mixed (half v1,
+half v2); then -silent (some relays never answer requests) or -late (some send an empty reply after 22-27 s).
+Example: p11924-late. The bad daemons are always built from master, so only the honest nodes' code differs.
+"""
+import argparse, random
+import yaml
+LOG = ("*:WARNING,default:INFO,blockchain:INFO,txpool:INFO,net.p2p.msg:INFO,net.p2p.traffic:INFO,daemon.rpc:INFO,"
+       "global:INFO,stacktrace:INFO,logging:INFO,msgwriter:INFO,verify:FATAL,serialization:FATAL,perf.*:FATAL")
+p = argparse.ArgumentParser()
+p.add_argument("arm")
+p.add_argument("out")
+p.add_argument("--nodes", type=int, default=125)
+p.add_argument("--seed", type=int, default=12345)
+p.add_argument("--bad", type=float, default=0.1)
+p.add_argument("--rate", type=float, default=0.3, help="network-wide tx/s during the window")
+p.add_argument("--window", type=int, default=30, help="minutes measured, from 5h")
+p.add_argument("--reachable", type=float, default=0.15, help="share of users and relays that accept inbound")
+a = p.parse_args()
+good, _, badkind = a.arm.partition("-")
+if good not in ("v1", "v2", "master", "p11924", "p11925", "both", "mixed") or badkind not in ("", "silent", "late"):
+    p.error(f"unknown arm {a.arm}")
+users = a.nodes // 5
+interval = max(1, round(users / a.rate))
+relays = a.nodes - users
+r = [f"relay-{i:03d}" for i in range(1, relays + 1)]
+nodes = [f"miner-{i:03d}" for i in range(1, 6)] + [f"user-{i:03d}" for i in range(1, users + 1)] + r
+rng = random.Random(a.seed)
+binary = {n: "monerod-v2" if good == "mixed" else f"monerod-{good}" for n in nodes}
+if good == "mixed":
+    binary.update({n: "monerod-v1" for n in rng.sample(nodes, len(nodes) // 2)})
+if badkind:
+    binary.update({n: f"monerod-{badkind}" for n in rng.sample(r, round(a.bad * len(nodes)))})
+agents = {}
+for i, n in enumerate(nodes):
+    d = {"daemon": binary[n]}
+    if not n.startswith("relay"):
+        d.update(wallet="monero-wallet-rpc-v1", can_receive_distributions=True)
+    if n.startswith("miner"):
+        d.update(script="agents.autonomous_miner", start_time=f"{i}s", hashrate=20,
+                 attributes={"stop_mining_at": "17400"})  # 4h50: no blocks while measuring
+    elif n.startswith("user"):
+        k = i - 5
+        d.update(script="agents.regular_user", start_time=f"{2400 + 15 * k}s", transaction_interval=interval,
+                 activity_start_time=18000 + interval * k // users,
+                 attributes={"tx_send_probability": "1.0", "min_transaction_amount": "0.05",
+                             "max_transaction_amount": "0.3"})
+    else:
+        d.update(start_time=f"{60 + 10 * (i - 5 - users)}s")
+    agents[n] = d
+# Without this monerosim adds six seeds on its stock (old relay) monerod. They have many peers and send whole transactions.
+for i in range(6):
+    seed = f"monerod-{('v1', 'v2')[i % 2] if good == 'mixed' else good}"
+    agents[f"monero-seed-{i + 1:03d}"] = {"daemon": seed, "start_time": f"{i}s"}
+agents["miner-distributor"] = {"script": "agents.miner_distributor", "wait_time": 4200, "md_n_recipients": 3, "md_out_per_tx": 5,
+                               "md_output_amount": 0.5, "attributes": {"md_funding_cycle_interval": "60"}}
+agents["simulation-monitor"] = {"script": "agents.simulation_monitor", "poll_interval": 300}
+cfg = {"general": {"stop_time": f"{300 + a.window + 10}m", "simulation_seed": a.seed, "bootstrap_end_time": "4h",
+        "enable_dns_server": True, "shadow_log_level": "warning", "progress": True, "runahead": "100ms",
+        "process_threads": 2, "reachable_fraction": a.reachable, "native_preemption": True,
+        "daemon_defaults": {"log-level": LOG, "max-log-file-size": 0, "db-sync-mode": "fastest", "no-zmq": True,
+                            "non-interactive": True},
+        "wallet_defaults": {"log-level": 0}},
+       "network": {"path": "gml_processing/1200_nodes_caida_with_loops.gml", "peer_mode": "Dynamic"},
+       "agents": agents}
+with open(a.out, "w") as f:
+    yaml.safe_dump(cfg, f, sort_keys=False, width=1000)
+bad = sum(b in ("monerod-silent", "monerod-late") for b in binary.values())
+print(f"{a.out}: {len(nodes)} nodes, {users} users, {sum(b == 'monerod-v1' for b in binary.values())} v1, {bad} bad")

@@ -1,0 +1,81 @@
+diff --git a/src/cryptonote_protocol/cryptonote_protocol_handler.inl b/src/cryptonote_protocol/cryptonote_protocol_handler.inl
+index f319e0c1b..d3e511467 100644
+--- a/src/cryptonote_protocol/cryptonote_protocol_handler.inl
++++ b/src/cryptonote_protocol/cryptonote_protocol_handler.inl
+@@ -43,6 +43,7 @@
+ #include <cstdint>
+ #include <list>
+ #include <limits>
++#include <mutex>
+ #include <ctime>
+ 
+ #include <cryptonote_core/cryptonote_core.h>
+@@ -89,6 +90,30 @@
+ 
+ namespace cryptonote
+ {
++#if defined(SIM_TX_WITHHOLD) && SIM_TX_WITHHOLD == 2
++  // Simulation only: requests waiting for their late empty reply.
++  namespace sim_withheld
++  {
++    struct entry { boost::uuids::uuid peer; uint64_t nonce; std::chrono::steady_clock::time_point at; };
++    inline std::mutex& mutex() { static std::mutex m; return m; }
++    inline std::list<entry>& entries() { static std::list<entry> e; return e; }
++    inline void add(const boost::uuids::uuid &peer, const uint64_t nonce)
++    {
++      const std::lock_guard<std::mutex> lock(mutex());
++      entries().push_back({peer, nonce, std::chrono::steady_clock::now()});
++    }
++    inline std::list<entry> take_due(const std::chrono::seconds age)
++    {
++      const std::lock_guard<std::mutex> lock(mutex());
++      std::list<entry> due;
++      const auto now = std::chrono::steady_clock::now();
++      while (!entries().empty() && now - entries().front().at >= age)
++        due.splice(due.end(), entries(), entries().begin());
++      return due;
++    }
++  }
++#endif
++
+   //-----------------------------------------------------------------------------------------------------------------------
+   static std::size_t max_n_txs_per_packet()
+   {
+@@ -986,6 +1011,15 @@ namespace cryptonote
+     if (context.m_state == cryptonote_connection_context::state_before_handshake)
+       return 1;
+ 
++#ifdef SIM_TX_WITHHOLD
++    // Simulation only: announce transactions but never deliver them.
++    MLOG_P2P_MESSAGE("SIM withholding " << arg.t.size() << " txes (nonce=" << arg.n << ")");
++#if SIM_TX_WITHHOLD == 2
++    sim_withheld::add(context.m_connection_id, arg.n);
++#endif
++    return 1;
++#endif
++
+     std::vector<blobdata> txs;
+ 
+     if (arg.t.size() > max_n_txs_per_packet())
+@@ -2016,6 +2050,21 @@ skip:
+   template<class t_core>
+   bool t_cryptonote_protocol_handler<t_core>::check_tx_request_queue()
+   {
++#if defined(SIM_TX_WITHHOLD) && SIM_TX_WITHHOLD == 2
++    // Runs every 5 s, so each empty reply leaves 22-27 s after its request, before the 30 s timeout.
++    for (const auto &held : sim_withheld::take_due(std::chrono::seconds(22)))
++    {
++      m_p2p->for_connection(held.peer, [&](cryptonote_connection_context& context, nodetool::peerid_type, uint32_t)->bool
++      {
++        NOTIFY_NEW_TRANSACTIONS::request reply = {};
++        reply.dandelionpp_fluff = true;
++        reply.nonce = held.nonce;
++        MLOG_P2P_MESSAGE("SIM late empty reply (nonce=" << held.nonce << ")");
++        post_notify<NOTIFY_NEW_TRANSACTIONS>(reply, context);
++        return true;
++      });
++    }
++#endif
+     // If we're not synchronized, we shouldn't be requesting any txs. Syncing might end up removing many tx requests
+     // because the txs enter the chain.
+     if (!is_synchronized())

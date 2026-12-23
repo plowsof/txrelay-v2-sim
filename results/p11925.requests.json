@@ -1,0 +1,144 @@
+{
+ "run": "20261223_000445_p11925-125",
+ "honest_nodes": 136,
+ "bad_nodes": 0,
+ "already_held_pairs_left_out": 1887,
+ "txs": 247,
+ "submit_to_first_fluff_s": {
+  "median": 0.84,
+  "p95": 1.68,
+  "p99": 2.4,
+  "max": 3.06
+ },
+ "seconds_from_first_fluff_to_reach": {
+  "50%": {
+   "median": 2.05,
+   "p95": 2.72,
+   "p99": 2.97,
+   "max": 3.72,
+   "txs": 247
+  },
+  "90%": {
+   "median": 2.99,
+   "p95": 3.84,
+   "p99": 5.0,
+   "max": 5.6,
+   "txs": 247
+  },
+  "95%": {
+   "median": 3.29,
+   "p95": 4.15,
+   "p99": 5.69,
+   "max": 6.0,
+   "txs": 247
+  },
+  "99%": {
+   "median": 3.86,
+   "p95": 5.34,
+   "p99": 6.37,
+   "max": 6.95,
+   "txs": 247
+  }
+ },
+ "mean_percent_of_nodes_reached_within_s": {
+  "1": 8.19,
+  "2": 47.76,
+  "3": 87.42,
+  "4": 98.19,
+  "5": 99.62,
+  "6": 99.92,
+  "8": 100.0,
+  "10": 100.0,
+  "15": 100.0,
+  "20": 100.0,
+  "30": 100.0,
+  "60": 100.0,
+  "120": 100.0
+ },
+ "worst_tx_percent_reached_within_s": {
+  "1": 0.76,
+  "2": 4.51,
+  "3": 22.56,
+  "4": 68.42,
+  "5": 86.72,
+  "6": 95.31,
+  "8": 100.0,
+  "10": 100.0,
+  "15": 100.0,
+  "20": 100.0,
+  "30": 100.0,
+  "60": 100.0,
+  "120": 100.0
+ },
+ "first_fluff_to_first_announcement_s": {
+  "median": 1.76,
+  "p95": 3.19,
+  "p99": 4.04,
+  "max": 7.02
+ },
+ "announcement_to_request_s": {
+  "median": 0.0,
+  "p95": 0.0,
+  "p99": 0.0,
+  "max": 0.0
+ },
+ "request_to_tx_s": {
+  "median": 0.27,
+  "p95": 0.46,
+  "p99": 0.54,
+  "max": 0.56
+ },
+ "first_to_second_announcement_s": {
+  "median": 0.13,
+  "p95": 0.33,
+  "p99": 0.42,
+  "max": 4.98
+ },
+ "requests": 32204,
+ "requests_ended_percent": {
+  "delivered": 99.96,
+  "closed": 0.02,
+  "other_peer_delivered": 0.01
+ },
+ "requests_open_after_s_percent": {
+  "1": 0.0,
+  "5": 0.0,
+  "10": 0.0,
+  "15": 0.0,
+  "30": 0.0
+ },
+ "node_tx_pairs_by_request_count": {
+  "1": 32180,
+  "2": 12
+ },
+ "other_announcers_while_waiting": {
+  "median": 0,
+  "p95": 2,
+  "p99": 3,
+  "max": 12
+ },
+ "node_tx_pairs_over_5s_after_announcement_percent": 0.003,
+ "of_those_with_a_failed_request": 0,
+ "never_received": 0,
+ "never_received_though_announced": 0,
+ "slowest": [
+  {
+   "wait_s": 5.2,
+   "tx": "4be2914bc05a",
+   "node": "monero-relay-072",
+   "announcers": 2,
+   "requests_start_took_end": [
+    [
+     1.2,
+     0.2,
+     "closed"
+    ],
+    [
+     6.2,
+     0.2,
+     "delivered"
+    ]
+   ]
+  }
+ ]
+}

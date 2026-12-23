@@ -1,0 +1,36 @@
+diff --git a/agents/autonomous_miner.py b/agents/autonomous_miner.py
+index 36133d9..d7d594a 100644
+--- a/agents/autonomous_miner.py
++++ b/agents/autonomous_miner.py
+@@ -17,7 +17,7 @@ import fcntl
+ import logging
+ from typing import Optional, Dict, Any
+ 
+-from .base_agent import BaseAgent
++from .base_agent import BaseAgent, SHADOW_EPOCH
+ from .constants import TARGET_BLOCK_TIME_SECS, DEFAULT_SIMULATION_SEED
+ from .file_locking import acquire_flock, release_flock
+ from .monero_rpc import MoneroRPC, WalletRPC, RPCError, MethodNotAvailableError
+@@ -734,6 +734,11 @@ class AutonomousMinerAgent(BaseAgent):
+         if self.native_mode:
+             return self._native_run_iteration()
+ 
++        # Optional: stop producing blocks at a set simulated time (seconds).
++        stop_at = int(self.attributes.get('stop_mining_at', '0') or 0)
++        if stop_at and time.time() - SHADOW_EPOCH >= stop_at:
++            return 60.0
++
+         # Calculate time until next block attempt
+         next_block_time = self._calculate_next_block_time()
+ 
+@@ -764,7 +769,9 @@ class AutonomousMinerAgent(BaseAgent):
+                 m_at_sample = m_now
+         if not self.running:
+             return 0.0
+-        
++        if stop_at and time.time() - SHADOW_EPOCH >= stop_at:
++            return 60.0
++
+         # Attempt to generate block
+         success = self._generate_block()
+         

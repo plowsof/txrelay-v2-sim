@@ -1,0 +1,18 @@
+#!/bin/bash
+# usage: box3-run.sh ARM...   Runs the named arms two at a time and leaves one JSON result per arm in ~/results.
+set -uo pipefail
+HERE=$(cd "$(dirname "$0")" && pwd)
+mkdir -p "$HOME/results"
+cd "$HOME/monerosim"
+one() {
+  MONEROSIM_SKIP_MONERO_CHECK=1 ./run_sim.sh --config "$HERE/configs/$1-125.yaml" --ksm --no-monitor \
+    --run-dir-file "$HOME/results/$1.dir" > "$HOME/results/$1.log" 2>&1
+  echo "$1 exit $?"
+  python3 "$HERE/analyze.py" --settle "${SETTLE:-600}" "$(cat "$HOME/results/$1.dir")" > "$HOME/results/$1.json"
+  case $1 in v1|v2|mixed) ;; *) python3 "$HERE/requests.py" --settle "${SETTLE:-600}" "$(cat "$HOME/results/$1.dir")" > "$HOME/results/$1.requests.json" ;; esac
+}
+while (( $# )); do
+  one "$1" & shift
+  if (( $# )); then sleep 60; one "$1" & shift; fi
+  wait
+done
