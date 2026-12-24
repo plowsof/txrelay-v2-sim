@@ -21,6 +21,8 @@ p.add_argument("--seed", type=int, default=12345)
 p.add_argument("--bad", type=float, default=0.1)
 p.add_argument("--rate", type=float, default=0.3, help="network-wide tx/s during the window")
 p.add_argument("--window", type=int, default=30, help="minutes measured, from 5h")
+p.add_argument("--short", action="store_true", help="for a ready-made chain (make-chain.py): no mining, txs from minute 15")
+p.add_argument("--blocks", action="store_true", help="with --short: a block about every 2 minutes, for long windows")
 p.add_argument("--reachable", type=float, default=0.15, help="share of users and relays that accept inbound")
 a = p.parse_args()
 good, _, badkind = a.arm.partition("-")
@@ -39,6 +41,8 @@ if good == "mixed":
 if badkind:
     odd = f"monerod-slow{good}" if badkind == "slow" else f"monerod-{badkind}"
     binary.update({n: odd for n in rng.sample(r, round(a.bad * len(nodes)))})
+begin = 900 if a.short else 18000  # when wallets start sending
+stagger = min(10, 300 / max(1, relays))  # short: every node is up within 6 minutes
 agents = {}
 for i, n in enumerate(nodes):
     d = {"daemon": binary[n]}
@@ -46,24 +50,25 @@ for i, n in enumerate(nodes):
         d.update(wallet="monero-wallet-rpc-v1", can_receive_distributions=True)
     if n.startswith("miner"):
         d.update(script="agents.autonomous_miner", start_time=f"{i}s", hashrate=20,
-                 attributes={"stop_mining_at": "17400"})  # 4h50: no blocks while measuring
+                 attributes={"daa_window": "0"} if a.blocks else {"stop_mining_at": "1" if a.short else "17400"})  # 4h50: no blocks while measuring
     elif n.startswith("user"):
         k = i - 5
-        d.update(script="agents.regular_user", start_time=f"{2400 + 15 * k}s", transaction_interval=interval,
-                 activity_start_time=18000 + interval * k // users,
+        d.update(script="agents.regular_user", start_time=f"{60 + 5 * k if a.short else 2400 + 15 * k}s", transaction_interval=interval,
+                 activity_start_time=begin + interval * k // users,
                  attributes={"tx_send_probability": "1.0", "min_transaction_amount": "0.05",
                              "max_transaction_amount": "0.3"})
     else:
-        d.update(start_time=f"{60 + 10 * (i - 5 - users)}s")
+        d.update(start_time=f"{int(60 + stagger * (i - 5 - users)) if a.short else 60 + 10 * (i - 5 - users)}s")
     agents[n] = d
 # Without this monerosim adds six seeds on its stock (old relay) monerod. They have many peers and send whole transactions.
 for i in range(6):
     seed = f"monerod-{('v1', 'v2')[i % 2] if good == 'mixed' else good}"
     agents[f"monero-seed-{i + 1:03d}"] = {"daemon": seed, "start_time": f"{i}s"}
-agents["miner-distributor"] = {"script": "agents.miner_distributor", "wait_time": 4200, "md_n_recipients": 3, "md_out_per_tx": 5,
+if not a.short:
+    agents["miner-distributor"] = {"script": "agents.miner_distributor", "wait_time": 4200, "md_n_recipients": 3, "md_out_per_tx": 5,
                                "md_output_amount": 0.5, "attributes": {"md_funding_cycle_interval": "60"}}
 agents["simulation-monitor"] = {"script": "agents.simulation_monitor", "poll_interval": 300}
-cfg = {"general": {"stop_time": f"{300 + a.window + 10}m", "simulation_seed": a.seed, "bootstrap_end_time": "4h",
+cfg = {"general": {"stop_time": f"{begin // 60 + a.window + (3 if a.short else 10)}m", "simulation_seed": a.seed, "bootstrap_end_time": "10m" if a.short else "4h",
         "enable_dns_server": True, "shadow_log_level": "warning", "progress": True, "runahead": "100ms",
         "process_threads": 2, "reachable_fraction": a.reachable, "native_preemption": True,
         "daemon_defaults": {"log-level": LOG, "max-log-file-size": 0, "db-sync-mode": "fastest", "no-zmq": True,
@@ -71,6 +76,9 @@ cfg = {"general": {"stop_time": f"{300 + a.window + 10}m", "simulation_seed": a.
         "wallet_defaults": {"log-level": 0}},
        "network": {"path": "gml_processing/1200_nodes_caida_with_loops.gml", "peer_mode": "Dynamic"},
        "agents": agents}
+if a.blocks:
+    # The ready-made chain was mined in minutes, which would leave a high difficulty and slow miners.
+    cfg["general"]["daemon_defaults"]["fixed-difficulty"] = 1
 with open(a.out, "w") as f:
     yaml.safe_dump(cfg, f, sort_keys=False, width=1000)
 bad = sum(b.startswith(("monerod-silent", "monerod-late", "monerod-slow")) for b in binary.values())

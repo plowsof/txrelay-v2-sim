@@ -21,11 +21,14 @@ misbehave:
 
 Stalling and silent peers are not counted in the results. Slow peers are.
 
+Twelve newer runs test silent peers [for 2 hours and with 1,000 nodes](#two-hours-and-1000-nodes).
+
 In short:
 
 - #11924 greatly cuts the number of txs that get stuck, with all three kinds of peer.
-- #11924 has two side effects: silent peers are rarely dropped any more, and slow peers cause some double downloads.
-- A [small patch](#proposed-patch-for-silent-peers) makes nodes drop silent peers again. This held with all four seeds.
+- #11924 has two side effects: silent peers are dropped far less often, and slow peers cause some double downloads.
+- A [small patch](#proposed-patch-for-silent-peers) makes nodes drop silent peers again. This held with all four seeds, over
+  2 hours of txs and with 1,000 nodes.
 - #11925 cuts the data spent on announcements by 41 to 44%, with no measurable slowdown.
 - With normal peers, neither PR is measurably faster or slower than master.
 - The PRs work together, and no tx was lost in any run.
@@ -53,7 +56,7 @@ two humps when a tx either spreads normally or gets stuck for some nodes. #11924
 A node asks one peer for a tx and waits. On master it waits until the peer answers or 30 s have passed. With #11924 it asks
 another peer after 5 s.
 
-### Silent peers are rarely dropped with #11924
+### Silent peers are dropped far less with #11924
 
 ![How requests held by silent peers ended](images/silent-peers-kept.png)
 
@@ -112,6 +115,42 @@ A seed changes which nodes are silent and who connects to whom. Seed 1 is the on
 The patch does not clearly change how many txs take over 10 s: fewer in seeds 1 and 2, the same in seed 4, more in seed 3. In
 seed 3 a silent peer was the first to broadcast 15 txs with the patch and 3 without, and no version can fix those quickly.
 
+### Two hours and 1,000 nodes
+
+These runs start from a ready-made chain, so the txs start after 15 minutes instead of 5 hours. All have 10% silent peers.
+
+![Shorter tests, a longer one and a bigger one](images/ready-chain.png)
+
+In all four tests ([numbers](results/ready-chain-comparison.csv)):
+
+- #11924 dropped fewer silent peers than master, and the patch brought that back. With 1,000 nodes: 1,639 on master, 218 with
+  #11924 and 1,663 with the patch.
+- The median time to 95% of nodes was longer with #11924 than on master, and close to master with the patch.
+- #11924 cut the txs that take over 10 s from 23-26% to 1-9%, and to 2-6% with the patch. The patched version was clearly
+  better than #11924 alone over 2 hours and with 1,000 nodes, and slightly worse in the two short tests.
+
+The seed 1 and 1,000-node networks are different networks, although they share a seed number.
+
+![How quickly nodes receive a tx](images/ready-chain-arrivals.png)
+
+The 2 hour test also has a block about every 2 minutes. A node can then get a tx from the block instead, so this section
+leaves out the half of the txs that had a block within 90 s. Every other tx reached every honest node, apart from four on
+master: a block came 91 to 103 s after they started and brought them to the last nodes.
+
+**When #11924 does drop silent peers.** It is not never: 414 times in 2 hours, against 993 on master.
+
+![Silent peers dropped so far](images/drops-over-time.png)
+
+With #11924 the drops come in jumps, mostly about 30 s after a tx that stalls right at the start: 88% of them, in a time
+window that covers 24% of the run. Such a tx has a silent peer as its first public broadcaster. That peer announces the tx to
+its neighbours and never sends it. Nobody else can deliver it, so every request runs into the 30 s timeout and counts. When a
+backup does deliver, the request does not count.
+
+**Txs that stall at the start.** They usually wait about 35 s (20 to 61 s) in every version, most likely until another node on
+the private first part of the route (the Dandelion++ stem) broadcasts them too. We followed one on master: the stem led back to a silent node, which
+broadcast the tx and sent it to nobody, and 103 s later a block brought it. How often this happens differs a lot between
+runs, in no fixed order between the versions. Neither the PRs nor the patch are meant to prevent it.
+
 ### What the patch does not do
 
 The patch does not help against stalling peers, because their empty reply still counts as an answer. It does not reduce
@@ -155,15 +194,15 @@ When a slow peer takes more than 5 s, #11924 asks a second peer and the tx can a
 
 ## Limits
 
-- One load, a small network, and one random seed for everything except silent peers: these are early hints, not conclusions. The confidence intervals cover
-  differences between txs, not between networks.
+- One load, and one random seed for everything except silent peers: these are early hints, not conclusions. The 2 hour and
+  1,000-node tests are one run per version. The confidence intervals cover differences between txs, not between networks.
 - Shadow does not charge processor time, so slow code or lock contention does not show.
 - A bad peer was sometimes the first to broadcast a tx, which no version can fix quickly. This is chance, and it differs
   between runs: 41, 8 and 2 txs with stalling peers, and 0, 15 and 17 with silent peers (master, #11924, both PRs). Without
   those txs the medians are 24.5, 6.5 and 6.8 s with stalling peers, and 4.4, 7.0 and 6.6 s with silent peers. Both
   patch runs with silent peers had 5 such txs; without them the medians are 4.2 s (#11924) and 5.0 s (both PRs).
 - The patch run with normal peers was longer than the other normal runs, so it has more txs.
-- Next: a 1,000-node network (`configs/*-1k.yaml`, no results yet). Not planned yet: churn, and more seeds for the other peers.
+- Not tested: churn, a much busier network, and more seeds for the other peers.
 
 ## Run it again
 
@@ -178,7 +217,18 @@ used 23 threads and 49 to 64 GB of memory. Setup takes about 45 minutes and each
 
 `ONLY="v1 p11924 both late" ./box2-build.sh` builds just those versions. `v1` is always needed for the wallet.
 
-The files in `configs/` run for longer than these runs did. The exact settings of each run are in
+For the runs that start from a ready-made chain (`-short`, `-2h` and `-1k` in `configs/`), make the chain first:
+
+```
+apt-get install -y faketime
+python3 make-chain.py ~/ready ~/.monerosim/bin/monerod-v1 ~/.monerosim/bin/monero-wallet-rpc-v1 --users 50 --each 60
+MONEROSIM_READY_CHAIN=~/ready FROM_HOUR=0.2 SETTLE=60 ./box3-run.sh p11924-silent-1k p11924fix-silent-1k
+```
+
+With 92 threads and 98 GB of memory plus 60 GB of swap, the 2 hour test took 80 minutes (three runs at once) and two
+1,000-node runs took 82 minutes. Those two need about 130 GB together while the nodes start.
+
+The other files in `configs/` run for longer than these runs did. The exact settings of each run are in
 `results/runs/*/input_config.yaml`; the shorter runs used `SETTLE=120`.
 
 To redraw the plots, run `Rscript plots.R`. `results/csv/` has one row per tx and honest node, and one per tx request;
@@ -191,6 +241,7 @@ To test another version, add a `build` line in `box2-build.sh` and its name in `
 | | |
 |---|---|
 | `gen.py`, `configs/` | write a scenario; the written ones |
+| `make-chain.py` | makes the ready-made chain, with coins for each wallet |
 | `box1-kernel.sh`, `box2-build.sh`, `box3-run.sh` | prepare, build, run |
 | `analyze.py` | spread, copies and bytes |
 | `requests.py` | how each tx request ended |
@@ -201,10 +252,11 @@ To test another version, add a `build` line in `box2-build.sh` and its name in `
 | `slow.patch` | makes the slow peers (simulation only) |
 | `count-silent-peers.patch` | proposed change to #11924, see above |
 | `instrument.patch` | adds request log lines (simulation only) |
-| `monerosim-stop-mining.patch` | lets miners stop at a set time |
+| `monerosim-stop-mining.patch` | lets miners stop at a set time, or keep a fixed pace |
+| `monerosim-ready-chain.patch` | starts every node from the ready-made chain |
 | `results/` | numbers, settings and build checksums of each run |
 
-The raw logs are about 1.6 GB and are not in the repo.
+The raw logs are about 3 GB and are not in the repo.
 
 ## Licence
 

@@ -14,6 +14,7 @@ H = r"<([0-9a-f]{64})>"
 RX = {"ann": re.compile(rf"SIMTX ann {H} (\S+)"), "req": re.compile(rf"SIMTX req {H} (\S+) (\d+)"),
       "rep": re.compile(r"SIMTX rep (\S+) (\d+) (\d+)"), "pub": re.compile(rf"SIMTX pub {H} (\S+)"),
       "close": re.compile(r"SIMTX close (\S+)")}
+HEIGHT = re.compile(r"HEIGHT (\d+)")
 ADDED = re.compile(rf"Transaction added to pool: txid {H}")
 WITHIN = (1, 2, 3, 4, 5, 6, 8, 10, 15, 20, 30, 60, 120)
 TIMEOUT = 30
@@ -21,7 +22,7 @@ TIMEOUT = 30
 def one(path):
     """Per tx on this node: pub time, announcements, and how each request ended."""
     ann, req, pub, added = defaultdict(dict), defaultdict(list), {}, {}
-    reps, closes, bad = {}, {}, False
+    reps, closes, bad, blocks, drops = {}, {}, False, {}, []
     with open(path, errors="replace") as f:
         for line in f:
             if "SIM withholding" in line:
@@ -36,6 +37,10 @@ def one(path):
                 else: closes[m[1]] = t
             elif "added to pool" in line and (m := ADDED.search(line)):
                 added.setdefault(m[1], ts(line))
+            elif "HEIGHT" in line and (m := HEIGHT.search(line)):
+                blocks.setdefault(int(m[1]), ts(line))
+            elif "Missed tx request more than threshold" in line:
+                drops.append(ts(line))
     out = {}
     for h in set(ann) | set(pub):
         got = pub.get(h)
@@ -52,7 +57,7 @@ def one(path):
             end, how = min(ends)
             rows.append((t, end - t, how, sum(a <= end for c, a in ann[h].items() if c != conn)))
         out[h] = (got[0] if got else None, sorted(ann[h].values()), rows)
-    return path.parent.name, bad, out, added
+    return path.parent.name, bad, out, added, blocks, drops
 
 def dist(v):
     return {"median": round(pct(v, .5), 2), "p95": round(pct(v, .95), 2), "p99": round(pct(v, .99), 2),
@@ -64,7 +69,7 @@ def main():
     p.add_argument("--from-hour", type=float, default=5)
     p.add_argument("--settle", type=float, default=600, help="skip txs fluffed this many seconds before the last one")
     p.add_argument("--slowest", type=int, default=10)
-    p.add_argument("--csv", metavar="PREFIX", help="also write PREFIX-arrivals.csv.gz and PREFIX-requests.csv.gz for plots.R")
+    p.add_argument("--csv", metavar="PREFIX", help="also write PREFIX-{arrivals,requests,txs,drops}.csv.gz for plots.R")
     a = p.parse_args()
     with ProcessPoolExecutor() as ex:
         res = list(ex.map(one, sorted(a.run.glob("daemon_logs/*/bitmonero.log"))))
@@ -74,9 +79,9 @@ def main():
     if cfg.exists():
         for host, body in re.findall(r"^  (\S+):\n((?:    .*\n|\n)+)", cfg.read_text(), re.M):
             if re.search(r"bin/monerod-(late|silent)\b", body): listed.add(f"monero-{host}")
-    nodes = {n: d for n, bad, d, _ in res if not bad and n not in listed}
+    nodes = {n: d for n, bad, d, *_ in res if not bad and n not in listed}
     fluff, submit, skip = {}, {}, defaultdict(set)
-    for _, _, d, added in res:
+    for _, _, d, added, *_ in res:
         for h, (t, anns, _) in d.items():
             # An announcement also means the tx is public: a bad first broadcaster holds back the tx itself.
             for t in [t] * (t is not None) + anns[:1]: fluff[h] = min(t, fluff.get(h, t))
@@ -85,7 +90,7 @@ def main():
         raise SystemExit("no SIMTX lines: was the daemon built with instrument.patch?")
     # Leave out nodes that already held a tx privately (its sender and the stem nodes): they were not waiting for it.
     held = 0
-    for n, _, _, added in res:
+    for n, _, _, added, *_ in res:
         for h in [h for h in nodes.get(n, ()) if h in added and h in fluff]:
             t, anns, _ = nodes[n][h]
             if added[h] < (anns[0] if anns else fluff[h]) or t is None:
@@ -93,13 +98,21 @@ def main():
         for h, t in added.items():
             if n in nodes and h in fluff and h not in nodes[n]: skip[h].add(n)
     end = max(fluff.values())
+    found = {}
+    for *_, blocks, _ in res:
+        for k, t in blocks.items(): found[k] = min(t, found.get(k, t))
+    found = sorted(found.values())
     txs = [h for h, t in fluff.items() if a.from_hour * 3600 <= t <= end - a.settle]
     reach, spread, outcome, waits = [], defaultdict(list), Counter(), []
     first_ann, ann_to_req, req_to_tx, gaps, alts, nreq, slow = [], [], [], [], [], Counter(), []
     blocked = undelivered = undelivered_offered = 0
     rows_a, rows_r = [("tx", "node", "seconds")], [("tx", "node", "seconds", "ended")]
+    # When each tx started, and how long after that a block came: a node can also get the tx inside the block.
+    rows_t, rows_d = [("tx", "start", "next_block")], [("seconds",)] + [(round(t, 3),) for t in sorted(t for *_, d in res for t in d)]
     for i, h in enumerate(sorted(txs, key=fluff.get), 1):
         z = fluff[h]
+        k = bisect_right(found, z)
+        rows_t.append((i, round(z, 3), round(found[k] - z, 3) if k < len(found) else ""))
         got = sorted(d[h][0] - z for d in nodes.values() if h in d and d[h][0] is not None)
         want = len(nodes) - len(skip[h])
         reach.append([100 * bisect_right(got, w) / want for w in WITHIN])
@@ -127,7 +140,7 @@ def main():
                 failed = any(how in ("timeout", "empty_reply", "other_peer_delivered") for _, _, how, _ in rows)
                 blocked += failed
                 slow.append((round(late, 1), h[:12], n, len(anns), [(round(x[0] - z, 1), round(x[1], 1), x[2]) for x in rows]))
-    for name, rows in (("arrivals", rows_a), ("requests", rows_r)) if a.csv else ():
+    for name, rows in (("arrivals", rows_a), ("requests", rows_r), ("txs", rows_t), ("drops", rows_d)) if a.csv else ():
         with open(f"{a.csv}-{name}.csv.gz", "wb") as f, gzip.GzipFile("", "wb", 9, f, 0) as z, io.TextIOWrapper(z, newline="") as t:
             csv.writer(t, lineterminator="\n").writerows(rows)
     total, pairs = sum(outcome.values()) or 1, (len(txs) * len(nodes)) or 1

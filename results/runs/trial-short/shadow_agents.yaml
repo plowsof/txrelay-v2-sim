@@ -1,0 +1,2501 @@
+general:
+  stop_time: 1440
+  seed: 12345
+  parallelism: 0
+  model_unblocked_syscall_latency: true
+  log_level: warning
+  bootstrap_end_time: 10m
+  progress: true
+network:
+  graph:
+    type: gml
+    file:
+      path: /root/monerosim/archived_runs/20261224_134110_trial-short/shadow_output/topology.gml
+  dns_server: 3.0.0.10
+experimental:
+  runahead: 100ms
+  use_dynamic_runahead: true
+  native_preemption_enabled: true
+  unblocked_vdso_busy_threshold: 10000
+  unblocked_vdso_busy_latency: 1 us
+hosts:
+  dnsserver:
+    network_node_id: 0
+    ip_addr: 3.0.0.10
+    processes:
+    - path: /bin/bash
+      args:
+      - /root/monerosim/archived_runs/20261224_134110_trial-short/shadow_output/scripts/dns_server_wrapper.sh
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 1s
+      expected_final_state: running
+    bandwidth_down: '1000000000'
+    bandwidth_up: '1000000000'
+  miner-001:
+    network_node_id: 0
+    ip_addr: 3.0.0.11
+    processes:
+    - path: /root/monerosim/archived_runs/20261224_134110_trial-short/shadow_output/scripts/monerod-p11924fix-quiet
+      args:
+      - /root/.monerosim/bin/monerod-p11924fix
+      - --data-dir=/tmp/monerosim-20261224_134110_trial-short/monero-miner-001
+      - --log-file=/tmp/monerosim-20261224_134110_trial-short/monero-miner-001/bitmonero.log
+      - --regtest
+      - --keep-fakechain
+      - --prep-blocks-threads=2
+      - --max-concurrency=2
+      - --db-sync-mode=fastest
+      - --log-level=*:WARNING,default:INFO,blockchain:INFO,txpool:INFO,net.p2p.msg:INFO,net.p2p.traffic:INFO,daemon.rpc:INFO,global:INFO,stacktrace:INFO,logging:INFO,msgwriter:INFO,verify:FATAL,serialization:FATAL,perf.*:FATAL
+      - --max-connections-per-ip=4
+      - --max-log-file-size=0
+      - --no-zmq
+      - --non-interactive
+      - --rpc-bind-ip=3.0.0.11
+      - --rpc-bind-port=18081
+      - --confirm-external-bind
+      - --rpc-access-control-origins=*
+      - --p2p-bind-ip=3.0.0.11
+      - --p2p-bind-port=18080
+      - --add-priority-node=41.0.0.10:18080
+      - --add-priority-node=2.0.0.10:18080
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        DNS_PUBLIC: tcp://3.0.0.10
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        MONERO_BLOCK_SYNC_SIZE: '1'
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 0s
+      expected_final_state: running
+    - path: /root/.monerosim/bin/monero-wallet-rpc-v1
+      args:
+      - --daemon-address=http://3.0.0.11:18081
+      - --rpc-bind-port=18082
+      - --rpc-bind-ip=3.0.0.11
+      - --disable-rpc-login
+      - --trusted-daemon
+      - --wallet-dir=/tmp/monerosim-20261224_134110_trial-short/shared/miner-001_wallet
+      - --shared-ringdb-dir=/tmp/monerosim-20261224_134110_trial-short/shared/miner-001_ringdb
+      - --confirm-external-bind
+      - --allow-mismatched-daemon-version
+      - --log-level=0
+      - --daemon-ssl-allow-any-cert
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 2s
+      expected_final_state: running
+    - path: /bin/bash
+      args:
+      - /root/monerosim/archived_runs/20261224_134110_trial-short/shadow_output/scripts/agent_miner-001_wrapper.sh
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 5s
+      shutdown_time: 1320s
+      expected_final_state:
+        exited: 0
+    - path: /bin/bash
+      args:
+      - /root/monerosim/archived_runs/20261224_134110_trial-short/shadow_output/scripts/mining_agent_miner-001_wrapper.sh
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 15s
+      shutdown_time: 1320s
+      expected_final_state:
+        exited: 0
+    bandwidth_down: '1000000000'
+    bandwidth_up: '1000000000'
+  miner-002:
+    network_node_id: 200
+    ip_addr: 2.0.0.10
+    processes:
+    - path: /root/monerosim/archived_runs/20261224_134110_trial-short/shadow_output/scripts/monerod-p11924fix-quiet
+      args:
+      - /root/.monerosim/bin/monerod-p11924fix
+      - --data-dir=/tmp/monerosim-20261224_134110_trial-short/monero-miner-002
+      - --log-file=/tmp/monerosim-20261224_134110_trial-short/monero-miner-002/bitmonero.log
+      - --regtest
+      - --keep-fakechain
+      - --prep-blocks-threads=2
+      - --max-concurrency=2
+      - --db-sync-mode=fastest
+      - --log-level=*:WARNING,default:INFO,blockchain:INFO,txpool:INFO,net.p2p.msg:INFO,net.p2p.traffic:INFO,daemon.rpc:INFO,global:INFO,stacktrace:INFO,logging:INFO,msgwriter:INFO,verify:FATAL,serialization:FATAL,perf.*:FATAL
+      - --max-connections-per-ip=4
+      - --max-log-file-size=0
+      - --no-zmq
+      - --non-interactive
+      - --rpc-bind-ip=2.0.0.10
+      - --rpc-bind-port=18081
+      - --confirm-external-bind
+      - --rpc-access-control-origins=*
+      - --p2p-bind-ip=2.0.0.10
+      - --p2p-bind-port=18080
+      - --add-priority-node=3.0.0.11:18080
+      - --add-priority-node=1.0.0.10:18080
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        DNS_PUBLIC: tcp://3.0.0.10
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        MONERO_BLOCK_SYNC_SIZE: '1'
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 1s
+      expected_final_state: running
+    - path: /root/.monerosim/bin/monero-wallet-rpc-v1
+      args:
+      - --daemon-address=http://2.0.0.10:18081
+      - --rpc-bind-port=18082
+      - --rpc-bind-ip=2.0.0.10
+      - --disable-rpc-login
+      - --trusted-daemon
+      - --wallet-dir=/tmp/monerosim-20261224_134110_trial-short/shared/miner-002_wallet
+      - --shared-ringdb-dir=/tmp/monerosim-20261224_134110_trial-short/shared/miner-002_ringdb
+      - --confirm-external-bind
+      - --allow-mismatched-daemon-version
+      - --log-level=0
+      - --daemon-ssl-allow-any-cert
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 3s
+      expected_final_state: running
+    - path: /bin/bash
+      args:
+      - /root/monerosim/archived_runs/20261224_134110_trial-short/shadow_output/scripts/agent_miner-002_wrapper.sh
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 6s
+      shutdown_time: 1320s
+      expected_final_state:
+        exited: 0
+    - path: /bin/bash
+      args:
+      - /root/monerosim/archived_runs/20261224_134110_trial-short/shadow_output/scripts/mining_agent_miner-002_wrapper.sh
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 16s
+      shutdown_time: 1320s
+      expected_final_state:
+        exited: 0
+    bandwidth_down: '1000000000'
+    bandwidth_up: '1000000000'
+  miner-003:
+    network_node_id: 500
+    ip_addr: 1.0.0.10
+    processes:
+    - path: /root/monerosim/archived_runs/20261224_134110_trial-short/shadow_output/scripts/monerod-p11924fix-quiet
+      args:
+      - /root/.monerosim/bin/monerod-p11924fix
+      - --data-dir=/tmp/monerosim-20261224_134110_trial-short/monero-miner-003
+      - --log-file=/tmp/monerosim-20261224_134110_trial-short/monero-miner-003/bitmonero.log
+      - --regtest
+      - --keep-fakechain
+      - --prep-blocks-threads=2
+      - --max-concurrency=2
+      - --db-sync-mode=fastest
+      - --log-level=*:WARNING,default:INFO,blockchain:INFO,txpool:INFO,net.p2p.msg:INFO,net.p2p.traffic:INFO,daemon.rpc:INFO,global:INFO,stacktrace:INFO,logging:INFO,msgwriter:INFO,verify:FATAL,serialization:FATAL,perf.*:FATAL
+      - --max-connections-per-ip=4
+      - --max-log-file-size=0
+      - --no-zmq
+      - --non-interactive
+      - --rpc-bind-ip=1.0.0.10
+      - --rpc-bind-port=18081
+      - --confirm-external-bind
+      - --rpc-access-control-origins=*
+      - --p2p-bind-ip=1.0.0.10
+      - --p2p-bind-port=18080
+      - --add-priority-node=2.0.0.10:18080
+      - --add-priority-node=177.0.0.10:18080
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        DNS_PUBLIC: tcp://3.0.0.10
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        MONERO_BLOCK_SYNC_SIZE: '1'
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 2s
+      expected_final_state: running
+    - path: /root/.monerosim/bin/monero-wallet-rpc-v1
+      args:
+      - --daemon-address=http://1.0.0.10:18081
+      - --rpc-bind-port=18082
+      - --rpc-bind-ip=1.0.0.10
+      - --disable-rpc-login
+      - --trusted-daemon
+      - --wallet-dir=/tmp/monerosim-20261224_134110_trial-short/shared/miner-003_wallet
+      - --shared-ringdb-dir=/tmp/monerosim-20261224_134110_trial-short/shared/miner-003_ringdb
+      - --confirm-external-bind
+      - --allow-mismatched-daemon-version
+      - --log-level=0
+      - --daemon-ssl-allow-any-cert
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 4s
+      expected_final_state: running
+    - path: /bin/bash
+      args:
+      - /root/monerosim/archived_runs/20261224_134110_trial-short/shadow_output/scripts/agent_miner-003_wrapper.sh
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 7s
+      shutdown_time: 1320s
+      expected_final_state:
+        exited: 0
+    - path: /bin/bash
+      args:
+      - /root/monerosim/archived_runs/20261224_134110_trial-short/shadow_output/scripts/mining_agent_miner-003_wrapper.sh
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 17s
+      shutdown_time: 1320s
+      expected_final_state:
+        exited: 0
+    bandwidth_down: '1000000000'
+    bandwidth_up: '1000000000'
+  miner-004:
+    network_node_id: 800
+    ip_addr: 177.0.0.10
+    processes:
+    - path: /root/monerosim/archived_runs/20261224_134110_trial-short/shadow_output/scripts/monerod-p11924fix-quiet
+      args:
+      - /root/.monerosim/bin/monerod-p11924fix
+      - --data-dir=/tmp/monerosim-20261224_134110_trial-short/monero-miner-004
+      - --log-file=/tmp/monerosim-20261224_134110_trial-short/monero-miner-004/bitmonero.log
+      - --regtest
+      - --keep-fakechain
+      - --prep-blocks-threads=2
+      - --max-concurrency=2
+      - --db-sync-mode=fastest
+      - --log-level=*:WARNING,default:INFO,blockchain:INFO,txpool:INFO,net.p2p.msg:INFO,net.p2p.traffic:INFO,daemon.rpc:INFO,global:INFO,stacktrace:INFO,logging:INFO,msgwriter:INFO,verify:FATAL,serialization:FATAL,perf.*:FATAL
+      - --max-connections-per-ip=4
+      - --max-log-file-size=0
+      - --no-zmq
+      - --non-interactive
+      - --rpc-bind-ip=177.0.0.10
+      - --rpc-bind-port=18081
+      - --confirm-external-bind
+      - --rpc-access-control-origins=*
+      - --p2p-bind-ip=177.0.0.10
+      - --p2p-bind-port=18080
+      - --add-priority-node=1.0.0.10:18080
+      - --add-priority-node=41.0.0.10:18080
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        DNS_PUBLIC: tcp://3.0.0.10
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        MONERO_BLOCK_SYNC_SIZE: '1'
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 3s
+      expected_final_state: running
+    - path: /root/.monerosim/bin/monero-wallet-rpc-v1
+      args:
+      - --daemon-address=http://177.0.0.10:18081
+      - --rpc-bind-port=18082
+      - --rpc-bind-ip=177.0.0.10
+      - --disable-rpc-login
+      - --trusted-daemon
+      - --wallet-dir=/tmp/monerosim-20261224_134110_trial-short/shared/miner-004_wallet
+      - --shared-ringdb-dir=/tmp/monerosim-20261224_134110_trial-short/shared/miner-004_ringdb
+      - --confirm-external-bind
+      - --allow-mismatched-daemon-version
+      - --log-level=0
+      - --daemon-ssl-allow-any-cert
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 5s
+      expected_final_state: running
+    - path: /bin/bash
+      args:
+      - /root/monerosim/archived_runs/20261224_134110_trial-short/shadow_output/scripts/agent_miner-004_wrapper.sh
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 8s
+      shutdown_time: 1320s
+      expected_final_state:
+        exited: 0
+    - path: /bin/bash
+      args:
+      - /root/monerosim/archived_runs/20261224_134110_trial-short/shadow_output/scripts/mining_agent_miner-004_wrapper.sh
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 18s
+      shutdown_time: 1320s
+      expected_final_state:
+        exited: 0
+    bandwidth_down: '1000000000'
+    bandwidth_up: '1000000000'
+  miner-005:
+    network_node_id: 1000
+    ip_addr: 41.0.0.10
+    processes:
+    - path: /root/monerosim/archived_runs/20261224_134110_trial-short/shadow_output/scripts/monerod-p11924fix-quiet
+      args:
+      - /root/.monerosim/bin/monerod-p11924fix
+      - --data-dir=/tmp/monerosim-20261224_134110_trial-short/monero-miner-005
+      - --log-file=/tmp/monerosim-20261224_134110_trial-short/monero-miner-005/bitmonero.log
+      - --regtest
+      - --keep-fakechain
+      - --prep-blocks-threads=2
+      - --max-concurrency=2
+      - --db-sync-mode=fastest
+      - --log-level=*:WARNING,default:INFO,blockchain:INFO,txpool:INFO,net.p2p.msg:INFO,net.p2p.traffic:INFO,daemon.rpc:INFO,global:INFO,stacktrace:INFO,logging:INFO,msgwriter:INFO,verify:FATAL,serialization:FATAL,perf.*:FATAL
+      - --max-connections-per-ip=4
+      - --max-log-file-size=0
+      - --no-zmq
+      - --non-interactive
+      - --rpc-bind-ip=41.0.0.10
+      - --rpc-bind-port=18081
+      - --confirm-external-bind
+      - --rpc-access-control-origins=*
+      - --p2p-bind-ip=41.0.0.10
+      - --p2p-bind-port=18080
+      - --add-priority-node=177.0.0.10:18080
+      - --add-priority-node=3.0.0.11:18080
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        DNS_PUBLIC: tcp://3.0.0.10
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        MONERO_BLOCK_SYNC_SIZE: '1'
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 4s
+      expected_final_state: running
+    - path: /root/.monerosim/bin/monero-wallet-rpc-v1
+      args:
+      - --daemon-address=http://41.0.0.10:18081
+      - --rpc-bind-port=18082
+      - --rpc-bind-ip=41.0.0.10
+      - --disable-rpc-login
+      - --trusted-daemon
+      - --wallet-dir=/tmp/monerosim-20261224_134110_trial-short/shared/miner-005_wallet
+      - --shared-ringdb-dir=/tmp/monerosim-20261224_134110_trial-short/shared/miner-005_ringdb
+      - --confirm-external-bind
+      - --allow-mismatched-daemon-version
+      - --log-level=0
+      - --daemon-ssl-allow-any-cert
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 6s
+      expected_final_state: running
+    - path: /bin/bash
+      args:
+      - /root/monerosim/archived_runs/20261224_134110_trial-short/shadow_output/scripts/agent_miner-005_wrapper.sh
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 9s
+      shutdown_time: 1320s
+      expected_final_state:
+        exited: 0
+    - path: /bin/bash
+      args:
+      - /root/monerosim/archived_runs/20261224_134110_trial-short/shadow_output/scripts/mining_agent_miner-005_wrapper.sh
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 19s
+      shutdown_time: 1320s
+      expected_final_state:
+        exited: 0
+    bandwidth_down: '1000000000'
+    bandwidth_up: '1000000000'
+  monero-seed-001:
+    network_node_id: 1100
+    ip_addr: 176.9.0.187
+    processes:
+    - path: /root/monerosim/archived_runs/20261224_134110_trial-short/shadow_output/scripts/monerod-p11924fix-quiet
+      args:
+      - /root/.monerosim/bin/monerod-p11924fix
+      - --data-dir=/tmp/monerosim-20261224_134110_trial-short/monero-monero-seed-001
+      - --log-file=/tmp/monerosim-20261224_134110_trial-short/monero-monero-seed-001/bitmonero.log
+      - --regtest
+      - --keep-fakechain
+      - --prep-blocks-threads=2
+      - --max-concurrency=2
+      - --db-sync-mode=fastest
+      - --log-level=*:WARNING,default:INFO,blockchain:INFO,txpool:INFO,net.p2p.msg:INFO,net.p2p.traffic:INFO,daemon.rpc:INFO,global:INFO,stacktrace:INFO,logging:INFO,msgwriter:INFO,verify:FATAL,serialization:FATAL,perf.*:FATAL
+      - --max-connections-per-ip=4
+      - --max-log-file-size=0
+      - --no-zmq
+      - --non-interactive
+      - --rpc-bind-ip=176.9.0.187
+      - --rpc-bind-port=18081
+      - --confirm-external-bind
+      - --rpc-access-control-origins=*
+      - --p2p-bind-ip=176.9.0.187
+      - --p2p-bind-port=18080
+      - --add-priority-node=3.0.0.11:18080
+      - --add-priority-node=2.0.0.10:18080
+      - --add-priority-node=1.0.0.10:18080
+      - --add-priority-node=177.0.0.10:18080
+      - --add-priority-node=41.0.0.10:18080
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        DNS_PUBLIC: tcp://3.0.0.10
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        MONERO_BLOCK_SYNC_SIZE: '1'
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 0s
+      expected_final_state: running
+    bandwidth_down: '1000000000'
+    bandwidth_up: '1000000000'
+  monero-seed-002:
+    network_node_id: 1
+    ip_addr: 88.198.163.90
+    processes:
+    - path: /root/monerosim/archived_runs/20261224_134110_trial-short/shadow_output/scripts/monerod-p11924fix-quiet
+      args:
+      - /root/.monerosim/bin/monerod-p11924fix
+      - --data-dir=/tmp/monerosim-20261224_134110_trial-short/monero-monero-seed-002
+      - --log-file=/tmp/monerosim-20261224_134110_trial-short/monero-monero-seed-002/bitmonero.log
+      - --regtest
+      - --keep-fakechain
+      - --prep-blocks-threads=2
+      - --max-concurrency=2
+      - --db-sync-mode=fastest
+      - --log-level=*:WARNING,default:INFO,blockchain:INFO,txpool:INFO,net.p2p.msg:INFO,net.p2p.traffic:INFO,daemon.rpc:INFO,global:INFO,stacktrace:INFO,logging:INFO,msgwriter:INFO,verify:FATAL,serialization:FATAL,perf.*:FATAL
+      - --max-connections-per-ip=4
+      - --max-log-file-size=0
+      - --no-zmq
+      - --non-interactive
+      - --rpc-bind-ip=88.198.163.90
+      - --rpc-bind-port=18081
+      - --confirm-external-bind
+      - --rpc-access-control-origins=*
+      - --p2p-bind-ip=88.198.163.90
+      - --p2p-bind-port=18080
+      - --add-priority-node=3.0.0.11:18080
+      - --add-priority-node=2.0.0.10:18080
+      - --add-priority-node=1.0.0.10:18080
+      - --add-priority-node=177.0.0.10:18080
+      - --add-priority-node=41.0.0.10:18080
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        DNS_PUBLIC: tcp://3.0.0.10
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        MONERO_BLOCK_SYNC_SIZE: '1'
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 1s
+      expected_final_state: running
+    bandwidth_down: '1000000000'
+    bandwidth_up: '1000000000'
+  monero-seed-003:
+    network_node_id: 201
+    ip_addr: 192.99.8.110
+    processes:
+    - path: /root/monerosim/archived_runs/20261224_134110_trial-short/shadow_output/scripts/monerod-p11924fix-quiet
+      args:
+      - /root/.monerosim/bin/monerod-p11924fix
+      - --data-dir=/tmp/monerosim-20261224_134110_trial-short/monero-monero-seed-003
+      - --log-file=/tmp/monerosim-20261224_134110_trial-short/monero-monero-seed-003/bitmonero.log
+      - --regtest
+      - --keep-fakechain
+      - --prep-blocks-threads=2
+      - --max-concurrency=2
+      - --db-sync-mode=fastest
+      - --log-level=*:WARNING,default:INFO,blockchain:INFO,txpool:INFO,net.p2p.msg:INFO,net.p2p.traffic:INFO,daemon.rpc:INFO,global:INFO,stacktrace:INFO,logging:INFO,msgwriter:INFO,verify:FATAL,serialization:FATAL,perf.*:FATAL
+      - --max-connections-per-ip=4
+      - --max-log-file-size=0
+      - --no-zmq
+      - --non-interactive
+      - --rpc-bind-ip=192.99.8.110
+      - --rpc-bind-port=18081
+      - --confirm-external-bind
+      - --rpc-access-control-origins=*
+      - --p2p-bind-ip=192.99.8.110
+      - --p2p-bind-port=18080
+      - --add-priority-node=3.0.0.11:18080
+      - --add-priority-node=2.0.0.10:18080
+      - --add-priority-node=1.0.0.10:18080
+      - --add-priority-node=177.0.0.10:18080
+      - --add-priority-node=41.0.0.10:18080
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        DNS_PUBLIC: tcp://3.0.0.10
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        MONERO_BLOCK_SYNC_SIZE: '1'
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 2s
+      expected_final_state: running
+    bandwidth_down: '1000000000'
+    bandwidth_up: '1000000000'
+  monero-seed-004:
+    network_node_id: 501
+    ip_addr: 37.187.74.171
+    processes:
+    - path: /root/monerosim/archived_runs/20261224_134110_trial-short/shadow_output/scripts/monerod-p11924fix-quiet
+      args:
+      - /root/.monerosim/bin/monerod-p11924fix
+      - --data-dir=/tmp/monerosim-20261224_134110_trial-short/monero-monero-seed-004
+      - --log-file=/tmp/monerosim-20261224_134110_trial-short/monero-monero-seed-004/bitmonero.log
+      - --regtest
+      - --keep-fakechain
+      - --prep-blocks-threads=2
+      - --max-concurrency=2
+      - --db-sync-mode=fastest
+      - --log-level=*:WARNING,default:INFO,blockchain:INFO,txpool:INFO,net.p2p.msg:INFO,net.p2p.traffic:INFO,daemon.rpc:INFO,global:INFO,stacktrace:INFO,logging:INFO,msgwriter:INFO,verify:FATAL,serialization:FATAL,perf.*:FATAL
+      - --max-connections-per-ip=4
+      - --max-log-file-size=0
+      - --no-zmq
+      - --non-interactive
+      - --rpc-bind-ip=37.187.74.171
+      - --rpc-bind-port=18081
+      - --confirm-external-bind
+      - --rpc-access-control-origins=*
+      - --p2p-bind-ip=37.187.74.171
+      - --p2p-bind-port=18080
+      - --add-priority-node=3.0.0.11:18080
+      - --add-priority-node=2.0.0.10:18080
+      - --add-priority-node=1.0.0.10:18080
+      - --add-priority-node=177.0.0.10:18080
+      - --add-priority-node=41.0.0.10:18080
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        DNS_PUBLIC: tcp://3.0.0.10
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        MONERO_BLOCK_SYNC_SIZE: '1'
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 3s
+      expected_final_state: running
+    bandwidth_down: '1000000000'
+    bandwidth_up: '1000000000'
+  monero-seed-005:
+    network_node_id: 801
+    ip_addr: 88.99.195.15
+    processes:
+    - path: /root/monerosim/archived_runs/20261224_134110_trial-short/shadow_output/scripts/monerod-p11924fix-quiet
+      args:
+      - /root/.monerosim/bin/monerod-p11924fix
+      - --data-dir=/tmp/monerosim-20261224_134110_trial-short/monero-monero-seed-005
+      - --log-file=/tmp/monerosim-20261224_134110_trial-short/monero-monero-seed-005/bitmonero.log
+      - --regtest
+      - --keep-fakechain
+      - --prep-blocks-threads=2
+      - --max-concurrency=2
+      - --db-sync-mode=fastest
+      - --log-level=*:WARNING,default:INFO,blockchain:INFO,txpool:INFO,net.p2p.msg:INFO,net.p2p.traffic:INFO,daemon.rpc:INFO,global:INFO,stacktrace:INFO,logging:INFO,msgwriter:INFO,verify:FATAL,serialization:FATAL,perf.*:FATAL
+      - --max-connections-per-ip=4
+      - --max-log-file-size=0
+      - --no-zmq
+      - --non-interactive
+      - --rpc-bind-ip=88.99.195.15
+      - --rpc-bind-port=18081
+      - --confirm-external-bind
+      - --rpc-access-control-origins=*
+      - --p2p-bind-ip=88.99.195.15
+      - --p2p-bind-port=18080
+      - --add-priority-node=3.0.0.11:18080
+      - --add-priority-node=2.0.0.10:18080
+      - --add-priority-node=1.0.0.10:18080
+      - --add-priority-node=177.0.0.10:18080
+      - --add-priority-node=41.0.0.10:18080
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        DNS_PUBLIC: tcp://3.0.0.10
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        MONERO_BLOCK_SYNC_SIZE: '1'
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 4s
+      expected_final_state: running
+    bandwidth_down: '1000000000'
+    bandwidth_up: '1000000000'
+  monero-seed-006:
+    network_node_id: 1001
+    ip_addr: 5.104.84.64
+    processes:
+    - path: /root/monerosim/archived_runs/20261224_134110_trial-short/shadow_output/scripts/monerod-p11924fix-quiet
+      args:
+      - /root/.monerosim/bin/monerod-p11924fix
+      - --data-dir=/tmp/monerosim-20261224_134110_trial-short/monero-monero-seed-006
+      - --log-file=/tmp/monerosim-20261224_134110_trial-short/monero-monero-seed-006/bitmonero.log
+      - --regtest
+      - --keep-fakechain
+      - --prep-blocks-threads=2
+      - --max-concurrency=2
+      - --db-sync-mode=fastest
+      - --log-level=*:WARNING,default:INFO,blockchain:INFO,txpool:INFO,net.p2p.msg:INFO,net.p2p.traffic:INFO,daemon.rpc:INFO,global:INFO,stacktrace:INFO,logging:INFO,msgwriter:INFO,verify:FATAL,serialization:FATAL,perf.*:FATAL
+      - --max-connections-per-ip=4
+      - --max-log-file-size=0
+      - --no-zmq
+      - --non-interactive
+      - --rpc-bind-ip=5.104.84.64
+      - --rpc-bind-port=18081
+      - --confirm-external-bind
+      - --rpc-access-control-origins=*
+      - --p2p-bind-ip=5.104.84.64
+      - --p2p-bind-port=18080
+      - --add-priority-node=3.0.0.11:18080
+      - --add-priority-node=2.0.0.10:18080
+      - --add-priority-node=1.0.0.10:18080
+      - --add-priority-node=177.0.0.10:18080
+      - --add-priority-node=41.0.0.10:18080
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        DNS_PUBLIC: tcp://3.0.0.10
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        MONERO_BLOCK_SYNC_SIZE: '1'
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 5s
+      expected_final_state: running
+    bandwidth_down: '1000000000'
+    bandwidth_up: '1000000000'
+  relay-001:
+    network_node_id: 1101
+    ip_addr: 123.0.0.10
+    blocked_inbound_ports:
+    - 18080
+    processes:
+    - path: /root/monerosim/archived_runs/20261224_134110_trial-short/shadow_output/scripts/monerod-silent-quiet
+      args:
+      - /root/.monerosim/bin/monerod-silent
+      - --data-dir=/tmp/monerosim-20261224_134110_trial-short/monero-relay-001
+      - --log-file=/tmp/monerosim-20261224_134110_trial-short/monero-relay-001/bitmonero.log
+      - --regtest
+      - --keep-fakechain
+      - --prep-blocks-threads=2
+      - --max-concurrency=2
+      - --db-sync-mode=fastest
+      - --log-level=*:WARNING,default:INFO,blockchain:INFO,txpool:INFO,net.p2p.msg:INFO,net.p2p.traffic:INFO,daemon.rpc:INFO,global:INFO,stacktrace:INFO,logging:INFO,msgwriter:INFO,verify:FATAL,serialization:FATAL,perf.*:FATAL
+      - --max-connections-per-ip=4
+      - --max-log-file-size=0
+      - --no-zmq
+      - --non-interactive
+      - --rpc-bind-ip=123.0.0.10
+      - --rpc-bind-port=18081
+      - --confirm-external-bind
+      - --rpc-access-control-origins=*
+      - --p2p-bind-ip=123.0.0.10
+      - --p2p-bind-port=18080
+      - --seed-node=3.0.0.11:18080
+      - --seed-node=2.0.0.10:18080
+      - --seed-node=1.0.0.10:18080
+      - --seed-node=177.0.0.10:18080
+      - --seed-node=41.0.0.10:18080
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        DNS_PUBLIC: tcp://3.0.0.10
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        MONERO_BLOCK_SYNC_SIZE: '1'
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 60s
+      expected_final_state: running
+    bandwidth_down: '1000000000'
+    bandwidth_up: '1000000000'
+  relay-002:
+    network_node_id: 2
+    ip_addr: 6.0.0.10
+    blocked_inbound_ports:
+    - 18080
+    processes:
+    - path: /root/monerosim/archived_runs/20261224_134110_trial-short/shadow_output/scripts/monerod-p11924fix-quiet
+      args:
+      - /root/.monerosim/bin/monerod-p11924fix
+      - --data-dir=/tmp/monerosim-20261224_134110_trial-short/monero-relay-002
+      - --log-file=/tmp/monerosim-20261224_134110_trial-short/monero-relay-002/bitmonero.log
+      - --regtest
+      - --keep-fakechain
+      - --prep-blocks-threads=2
+      - --max-concurrency=2
+      - --db-sync-mode=fastest
+      - --log-level=*:WARNING,default:INFO,blockchain:INFO,txpool:INFO,net.p2p.msg:INFO,net.p2p.traffic:INFO,daemon.rpc:INFO,global:INFO,stacktrace:INFO,logging:INFO,msgwriter:INFO,verify:FATAL,serialization:FATAL,perf.*:FATAL
+      - --max-connections-per-ip=4
+      - --max-log-file-size=0
+      - --no-zmq
+      - --non-interactive
+      - --rpc-bind-ip=6.0.0.10
+      - --rpc-bind-port=18081
+      - --confirm-external-bind
+      - --rpc-access-control-origins=*
+      - --p2p-bind-ip=6.0.0.10
+      - --p2p-bind-port=18080
+      - --seed-node=3.0.0.11:18080
+      - --seed-node=2.0.0.10:18080
+      - --seed-node=1.0.0.10:18080
+      - --seed-node=177.0.0.10:18080
+      - --seed-node=41.0.0.10:18080
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        DNS_PUBLIC: tcp://3.0.0.10
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        MONERO_BLOCK_SYNC_SIZE: '1'
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 70s
+      expected_final_state: running
+    bandwidth_down: '1000000000'
+    bandwidth_up: '1000000000'
+  relay-003:
+    network_node_id: 202
+    ip_addr: 25.0.0.10
+    blocked_inbound_ports:
+    - 18080
+    processes:
+    - path: /root/monerosim/archived_runs/20261224_134110_trial-short/shadow_output/scripts/monerod-p11924fix-quiet
+      args:
+      - /root/.monerosim/bin/monerod-p11924fix
+      - --data-dir=/tmp/monerosim-20261224_134110_trial-short/monero-relay-003
+      - --log-file=/tmp/monerosim-20261224_134110_trial-short/monero-relay-003/bitmonero.log
+      - --regtest
+      - --keep-fakechain
+      - --prep-blocks-threads=2
+      - --max-concurrency=2
+      - --db-sync-mode=fastest
+      - --log-level=*:WARNING,default:INFO,blockchain:INFO,txpool:INFO,net.p2p.msg:INFO,net.p2p.traffic:INFO,daemon.rpc:INFO,global:INFO,stacktrace:INFO,logging:INFO,msgwriter:INFO,verify:FATAL,serialization:FATAL,perf.*:FATAL
+      - --max-connections-per-ip=4
+      - --max-log-file-size=0
+      - --no-zmq
+      - --non-interactive
+      - --rpc-bind-ip=25.0.0.10
+      - --rpc-bind-port=18081
+      - --confirm-external-bind
+      - --rpc-access-control-origins=*
+      - --p2p-bind-ip=25.0.0.10
+      - --p2p-bind-port=18080
+      - --seed-node=3.0.0.11:18080
+      - --seed-node=2.0.0.10:18080
+      - --seed-node=1.0.0.10:18080
+      - --seed-node=177.0.0.10:18080
+      - --seed-node=41.0.0.10:18080
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        DNS_PUBLIC: tcp://3.0.0.10
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        MONERO_BLOCK_SYNC_SIZE: '1'
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 80s
+      expected_final_state: running
+    bandwidth_down: '1000000000'
+    bandwidth_up: '1000000000'
+  relay-004:
+    network_node_id: 502
+    ip_addr: 27.0.0.10
+    blocked_inbound_ports:
+    - 18080
+    processes:
+    - path: /root/monerosim/archived_runs/20261224_134110_trial-short/shadow_output/scripts/monerod-p11924fix-quiet
+      args:
+      - /root/.monerosim/bin/monerod-p11924fix
+      - --data-dir=/tmp/monerosim-20261224_134110_trial-short/monero-relay-004
+      - --log-file=/tmp/monerosim-20261224_134110_trial-short/monero-relay-004/bitmonero.log
+      - --regtest
+      - --keep-fakechain
+      - --prep-blocks-threads=2
+      - --max-concurrency=2
+      - --db-sync-mode=fastest
+      - --log-level=*:WARNING,default:INFO,blockchain:INFO,txpool:INFO,net.p2p.msg:INFO,net.p2p.traffic:INFO,daemon.rpc:INFO,global:INFO,stacktrace:INFO,logging:INFO,msgwriter:INFO,verify:FATAL,serialization:FATAL,perf.*:FATAL
+      - --max-connections-per-ip=4
+      - --max-log-file-size=0
+      - --no-zmq
+      - --non-interactive
+      - --rpc-bind-ip=27.0.0.10
+      - --rpc-bind-port=18081
+      - --confirm-external-bind
+      - --rpc-access-control-origins=*
+      - --p2p-bind-ip=27.0.0.10
+      - --p2p-bind-port=18080
+      - --seed-node=3.0.0.11:18080
+      - --seed-node=2.0.0.10:18080
+      - --seed-node=1.0.0.10:18080
+      - --seed-node=177.0.0.10:18080
+      - --seed-node=41.0.0.10:18080
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        DNS_PUBLIC: tcp://3.0.0.10
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        MONERO_BLOCK_SYNC_SIZE: '1'
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 90s
+      expected_final_state: running
+    bandwidth_down: '1000000000'
+    bandwidth_up: '1000000000'
+  relay-005:
+    network_node_id: 802
+    ip_addr: 181.0.0.10
+    blocked_inbound_ports:
+    - 18080
+    processes:
+    - path: /root/monerosim/archived_runs/20261224_134110_trial-short/shadow_output/scripts/monerod-p11924fix-quiet
+      args:
+      - /root/.monerosim/bin/monerod-p11924fix
+      - --data-dir=/tmp/monerosim-20261224_134110_trial-short/monero-relay-005
+      - --log-file=/tmp/monerosim-20261224_134110_trial-short/monero-relay-005/bitmonero.log
+      - --regtest
+      - --keep-fakechain
+      - --prep-blocks-threads=2
+      - --max-concurrency=2
+      - --db-sync-mode=fastest
+      - --log-level=*:WARNING,default:INFO,blockchain:INFO,txpool:INFO,net.p2p.msg:INFO,net.p2p.traffic:INFO,daemon.rpc:INFO,global:INFO,stacktrace:INFO,logging:INFO,msgwriter:INFO,verify:FATAL,serialization:FATAL,perf.*:FATAL
+      - --max-connections-per-ip=4
+      - --max-log-file-size=0
+      - --no-zmq
+      - --non-interactive
+      - --rpc-bind-ip=181.0.0.10
+      - --rpc-bind-port=18081
+      - --confirm-external-bind
+      - --rpc-access-control-origins=*
+      - --p2p-bind-ip=181.0.0.10
+      - --p2p-bind-port=18080
+      - --seed-node=3.0.0.11:18080
+      - --seed-node=2.0.0.10:18080
+      - --seed-node=1.0.0.10:18080
+      - --seed-node=177.0.0.10:18080
+      - --seed-node=41.0.0.10:18080
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        DNS_PUBLIC: tcp://3.0.0.10
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        MONERO_BLOCK_SYNC_SIZE: '1'
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 100s
+      expected_final_state: running
+    bandwidth_down: '1000000000'
+    bandwidth_up: '1000000000'
+  relay-006:
+    network_node_id: 1002
+    ip_addr: 105.0.0.10
+    processes:
+    - path: /root/monerosim/archived_runs/20261224_134110_trial-short/shadow_output/scripts/monerod-p11924fix-quiet
+      args:
+      - /root/.monerosim/bin/monerod-p11924fix
+      - --data-dir=/tmp/monerosim-20261224_134110_trial-short/monero-relay-006
+      - --log-file=/tmp/monerosim-20261224_134110_trial-short/monero-relay-006/bitmonero.log
+      - --regtest
+      - --keep-fakechain
+      - --prep-blocks-threads=2
+      - --max-concurrency=2
+      - --db-sync-mode=fastest
+      - --log-level=*:WARNING,default:INFO,blockchain:INFO,txpool:INFO,net.p2p.msg:INFO,net.p2p.traffic:INFO,daemon.rpc:INFO,global:INFO,stacktrace:INFO,logging:INFO,msgwriter:INFO,verify:FATAL,serialization:FATAL,perf.*:FATAL
+      - --max-connections-per-ip=4
+      - --max-log-file-size=0
+      - --no-zmq
+      - --non-interactive
+      - --rpc-bind-ip=105.0.0.10
+      - --rpc-bind-port=18081
+      - --confirm-external-bind
+      - --rpc-access-control-origins=*
+      - --p2p-bind-ip=105.0.0.10
+      - --p2p-bind-port=18080
+      - --seed-node=3.0.0.11:18080
+      - --seed-node=2.0.0.10:18080
+      - --seed-node=1.0.0.10:18080
+      - --seed-node=177.0.0.10:18080
+      - --seed-node=41.0.0.10:18080
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        DNS_PUBLIC: tcp://3.0.0.10
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        MONERO_BLOCK_SYNC_SIZE: '1'
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 110s
+      expected_final_state: running
+    bandwidth_down: '1000000000'
+    bandwidth_up: '1000000000'
+  relay-007:
+    network_node_id: 1102
+    ip_addr: 121.0.0.10
+    blocked_inbound_ports:
+    - 18080
+    processes:
+    - path: /root/monerosim/archived_runs/20261224_134110_trial-short/shadow_output/scripts/monerod-p11924fix-quiet
+      args:
+      - /root/.monerosim/bin/monerod-p11924fix
+      - --data-dir=/tmp/monerosim-20261224_134110_trial-short/monero-relay-007
+      - --log-file=/tmp/monerosim-20261224_134110_trial-short/monero-relay-007/bitmonero.log
+      - --regtest
+      - --keep-fakechain
+      - --prep-blocks-threads=2
+      - --max-concurrency=2
+      - --db-sync-mode=fastest
+      - --log-level=*:WARNING,default:INFO,blockchain:INFO,txpool:INFO,net.p2p.msg:INFO,net.p2p.traffic:INFO,daemon.rpc:INFO,global:INFO,stacktrace:INFO,logging:INFO,msgwriter:INFO,verify:FATAL,serialization:FATAL,perf.*:FATAL
+      - --max-connections-per-ip=4
+      - --max-log-file-size=0
+      - --no-zmq
+      - --non-interactive
+      - --rpc-bind-ip=121.0.0.10
+      - --rpc-bind-port=18081
+      - --confirm-external-bind
+      - --rpc-access-control-origins=*
+      - --p2p-bind-ip=121.0.0.10
+      - --p2p-bind-port=18080
+      - --seed-node=3.0.0.11:18080
+      - --seed-node=2.0.0.10:18080
+      - --seed-node=1.0.0.10:18080
+      - --seed-node=177.0.0.10:18080
+      - --seed-node=41.0.0.10:18080
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        DNS_PUBLIC: tcp://3.0.0.10
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        MONERO_BLOCK_SYNC_SIZE: '1'
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 120s
+      expected_final_state: running
+    bandwidth_down: '1000000000'
+    bandwidth_up: '1000000000'
+  relay-008:
+    network_node_id: 3
+    ip_addr: 7.0.0.10
+    blocked_inbound_ports:
+    - 18080
+    processes:
+    - path: /root/monerosim/archived_runs/20261224_134110_trial-short/shadow_output/scripts/monerod-p11924fix-quiet
+      args:
+      - /root/.monerosim/bin/monerod-p11924fix
+      - --data-dir=/tmp/monerosim-20261224_134110_trial-short/monero-relay-008
+      - --log-file=/tmp/monerosim-20261224_134110_trial-short/monero-relay-008/bitmonero.log
+      - --regtest
+      - --keep-fakechain
+      - --prep-blocks-threads=2
+      - --max-concurrency=2
+      - --db-sync-mode=fastest
+      - --log-level=*:WARNING,default:INFO,blockchain:INFO,txpool:INFO,net.p2p.msg:INFO,net.p2p.traffic:INFO,daemon.rpc:INFO,global:INFO,stacktrace:INFO,logging:INFO,msgwriter:INFO,verify:FATAL,serialization:FATAL,perf.*:FATAL
+      - --max-connections-per-ip=4
+      - --max-log-file-size=0
+      - --no-zmq
+      - --non-interactive
+      - --rpc-bind-ip=7.0.0.10
+      - --rpc-bind-port=18081
+      - --confirm-external-bind
+      - --rpc-access-control-origins=*
+      - --p2p-bind-ip=7.0.0.10
+      - --p2p-bind-port=18080
+      - --seed-node=3.0.0.11:18080
+      - --seed-node=2.0.0.10:18080
+      - --seed-node=1.0.0.10:18080
+      - --seed-node=177.0.0.10:18080
+      - --seed-node=41.0.0.10:18080
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        DNS_PUBLIC: tcp://3.0.0.10
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        MONERO_BLOCK_SYNC_SIZE: '1'
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 130s
+      expected_final_state: running
+    bandwidth_down: '1000000000'
+    bandwidth_up: '1000000000'
+  relay-009:
+    network_node_id: 203
+    ip_addr: 31.0.0.10
+    blocked_inbound_ports:
+    - 18080
+    processes:
+    - path: /root/monerosim/archived_runs/20261224_134110_trial-short/shadow_output/scripts/monerod-p11924fix-quiet
+      args:
+      - /root/.monerosim/bin/monerod-p11924fix
+      - --data-dir=/tmp/monerosim-20261224_134110_trial-short/monero-relay-009
+      - --log-file=/tmp/monerosim-20261224_134110_trial-short/monero-relay-009/bitmonero.log
+      - --regtest
+      - --keep-fakechain
+      - --prep-blocks-threads=2
+      - --max-concurrency=2
+      - --db-sync-mode=fastest
+      - --log-level=*:WARNING,default:INFO,blockchain:INFO,txpool:INFO,net.p2p.msg:INFO,net.p2p.traffic:INFO,daemon.rpc:INFO,global:INFO,stacktrace:INFO,logging:INFO,msgwriter:INFO,verify:FATAL,serialization:FATAL,perf.*:FATAL
+      - --max-connections-per-ip=4
+      - --max-log-file-size=0
+      - --no-zmq
+      - --non-interactive
+      - --rpc-bind-ip=31.0.0.10
+      - --rpc-bind-port=18081
+      - --confirm-external-bind
+      - --rpc-access-control-origins=*
+      - --p2p-bind-ip=31.0.0.10
+      - --p2p-bind-port=18080
+      - --seed-node=3.0.0.11:18080
+      - --seed-node=2.0.0.10:18080
+      - --seed-node=1.0.0.10:18080
+      - --seed-node=177.0.0.10:18080
+      - --seed-node=41.0.0.10:18080
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        DNS_PUBLIC: tcp://3.0.0.10
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        MONERO_BLOCK_SYNC_SIZE: '1'
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 140s
+      expected_final_state: running
+    bandwidth_down: '1000000000'
+    bandwidth_up: '1000000000'
+  relay-010:
+    network_node_id: 503
+    ip_addr: 36.0.0.10
+    processes:
+    - path: /root/monerosim/archived_runs/20261224_134110_trial-short/shadow_output/scripts/monerod-silent-quiet
+      args:
+      - /root/.monerosim/bin/monerod-silent
+      - --data-dir=/tmp/monerosim-20261224_134110_trial-short/monero-relay-010
+      - --log-file=/tmp/monerosim-20261224_134110_trial-short/monero-relay-010/bitmonero.log
+      - --regtest
+      - --keep-fakechain
+      - --prep-blocks-threads=2
+      - --max-concurrency=2
+      - --db-sync-mode=fastest
+      - --log-level=*:WARNING,default:INFO,blockchain:INFO,txpool:INFO,net.p2p.msg:INFO,net.p2p.traffic:INFO,daemon.rpc:INFO,global:INFO,stacktrace:INFO,logging:INFO,msgwriter:INFO,verify:FATAL,serialization:FATAL,perf.*:FATAL
+      - --max-connections-per-ip=4
+      - --max-log-file-size=0
+      - --no-zmq
+      - --non-interactive
+      - --rpc-bind-ip=36.0.0.10
+      - --rpc-bind-port=18081
+      - --confirm-external-bind
+      - --rpc-access-control-origins=*
+      - --p2p-bind-ip=36.0.0.10
+      - --p2p-bind-port=18080
+      - --seed-node=3.0.0.11:18080
+      - --seed-node=2.0.0.10:18080
+      - --seed-node=1.0.0.10:18080
+      - --seed-node=177.0.0.10:18080
+      - --seed-node=41.0.0.10:18080
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        DNS_PUBLIC: tcp://3.0.0.10
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        MONERO_BLOCK_SYNC_SIZE: '1'
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 150s
+      expected_final_state: running
+    bandwidth_down: '1000000000'
+    bandwidth_up: '1000000000'
+  relay-011:
+    network_node_id: 803
+    ip_addr: 186.0.0.10
+    blocked_inbound_ports:
+    - 18080
+    processes:
+    - path: /root/monerosim/archived_runs/20261224_134110_trial-short/shadow_output/scripts/monerod-p11924fix-quiet
+      args:
+      - /root/.monerosim/bin/monerod-p11924fix
+      - --data-dir=/tmp/monerosim-20261224_134110_trial-short/monero-relay-011
+      - --log-file=/tmp/monerosim-20261224_134110_trial-short/monero-relay-011/bitmonero.log
+      - --regtest
+      - --keep-fakechain
+      - --prep-blocks-threads=2
+      - --max-concurrency=2
+      - --db-sync-mode=fastest
+      - --log-level=*:WARNING,default:INFO,blockchain:INFO,txpool:INFO,net.p2p.msg:INFO,net.p2p.traffic:INFO,daemon.rpc:INFO,global:INFO,stacktrace:INFO,logging:INFO,msgwriter:INFO,verify:FATAL,serialization:FATAL,perf.*:FATAL
+      - --max-connections-per-ip=4
+      - --max-log-file-size=0
+      - --no-zmq
+      - --non-interactive
+      - --rpc-bind-ip=186.0.0.10
+      - --rpc-bind-port=18081
+      - --confirm-external-bind
+      - --rpc-access-control-origins=*
+      - --p2p-bind-ip=186.0.0.10
+      - --p2p-bind-port=18080
+      - --seed-node=3.0.0.11:18080
+      - --seed-node=2.0.0.10:18080
+      - --seed-node=1.0.0.10:18080
+      - --seed-node=177.0.0.10:18080
+      - --seed-node=41.0.0.10:18080
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        DNS_PUBLIC: tcp://3.0.0.10
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        MONERO_BLOCK_SYNC_SIZE: '1'
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 160s
+      expected_final_state: running
+    bandwidth_down: '1000000000'
+    bandwidth_up: '1000000000'
+  relay-012:
+    network_node_id: 1003
+    ip_addr: 154.0.0.10
+    blocked_inbound_ports:
+    - 18080
+    processes:
+    - path: /root/monerosim/archived_runs/20261224_134110_trial-short/shadow_output/scripts/monerod-p11924fix-quiet
+      args:
+      - /root/.monerosim/bin/monerod-p11924fix
+      - --data-dir=/tmp/monerosim-20261224_134110_trial-short/monero-relay-012
+      - --log-file=/tmp/monerosim-20261224_134110_trial-short/monero-relay-012/bitmonero.log
+      - --regtest
+      - --keep-fakechain
+      - --prep-blocks-threads=2
+      - --max-concurrency=2
+      - --db-sync-mode=fastest
+      - --log-level=*:WARNING,default:INFO,blockchain:INFO,txpool:INFO,net.p2p.msg:INFO,net.p2p.traffic:INFO,daemon.rpc:INFO,global:INFO,stacktrace:INFO,logging:INFO,msgwriter:INFO,verify:FATAL,serialization:FATAL,perf.*:FATAL
+      - --max-connections-per-ip=4
+      - --max-log-file-size=0
+      - --no-zmq
+      - --non-interactive
+      - --rpc-bind-ip=154.0.0.10
+      - --rpc-bind-port=18081
+      - --confirm-external-bind
+      - --rpc-access-control-origins=*
+      - --p2p-bind-ip=154.0.0.10
+      - --p2p-bind-port=18080
+      - --seed-node=3.0.0.11:18080
+      - --seed-node=2.0.0.10:18080
+      - --seed-node=1.0.0.10:18080
+      - --seed-node=177.0.0.10:18080
+      - --seed-node=41.0.0.10:18080
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        DNS_PUBLIC: tcp://3.0.0.10
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        MONERO_BLOCK_SYNC_SIZE: '1'
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 170s
+      expected_final_state: running
+    bandwidth_down: '1000000000'
+    bandwidth_up: '1000000000'
+  relay-013:
+    network_node_id: 1103
+    ip_addr: 122.0.0.10
+    blocked_inbound_ports:
+    - 18080
+    processes:
+    - path: /root/monerosim/archived_runs/20261224_134110_trial-short/shadow_output/scripts/monerod-p11924fix-quiet
+      args:
+      - /root/.monerosim/bin/monerod-p11924fix
+      - --data-dir=/tmp/monerosim-20261224_134110_trial-short/monero-relay-013
+      - --log-file=/tmp/monerosim-20261224_134110_trial-short/monero-relay-013/bitmonero.log
+      - --regtest
+      - --keep-fakechain
+      - --prep-blocks-threads=2
+      - --max-concurrency=2
+      - --db-sync-mode=fastest
+      - --log-level=*:WARNING,default:INFO,blockchain:INFO,txpool:INFO,net.p2p.msg:INFO,net.p2p.traffic:INFO,daemon.rpc:INFO,global:INFO,stacktrace:INFO,logging:INFO,msgwriter:INFO,verify:FATAL,serialization:FATAL,perf.*:FATAL
+      - --max-connections-per-ip=4
+      - --max-log-file-size=0
+      - --no-zmq
+      - --non-interactive
+      - --rpc-bind-ip=122.0.0.10
+      - --rpc-bind-port=18081
+      - --confirm-external-bind
+      - --rpc-access-control-origins=*
+      - --p2p-bind-ip=122.0.0.10
+      - --p2p-bind-port=18080
+      - --seed-node=3.0.0.11:18080
+      - --seed-node=2.0.0.10:18080
+      - --seed-node=1.0.0.10:18080
+      - --seed-node=177.0.0.10:18080
+      - --seed-node=41.0.0.10:18080
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        DNS_PUBLIC: tcp://3.0.0.10
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        MONERO_BLOCK_SYNC_SIZE: '1'
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 180s
+      expected_final_state: running
+    bandwidth_down: '1000000000'
+    bandwidth_up: '1000000000'
+  relay-014:
+    network_node_id: 4
+    ip_addr: 8.0.0.10
+    processes:
+    - path: /root/monerosim/archived_runs/20261224_134110_trial-short/shadow_output/scripts/monerod-silent-quiet
+      args:
+      - /root/.monerosim/bin/monerod-silent
+      - --data-dir=/tmp/monerosim-20261224_134110_trial-short/monero-relay-014
+      - --log-file=/tmp/monerosim-20261224_134110_trial-short/monero-relay-014/bitmonero.log
+      - --regtest
+      - --keep-fakechain
+      - --prep-blocks-threads=2
+      - --max-concurrency=2
+      - --db-sync-mode=fastest
+      - --log-level=*:WARNING,default:INFO,blockchain:INFO,txpool:INFO,net.p2p.msg:INFO,net.p2p.traffic:INFO,daemon.rpc:INFO,global:INFO,stacktrace:INFO,logging:INFO,msgwriter:INFO,verify:FATAL,serialization:FATAL,perf.*:FATAL
+      - --max-connections-per-ip=4
+      - --max-log-file-size=0
+      - --no-zmq
+      - --non-interactive
+      - --rpc-bind-ip=8.0.0.10
+      - --rpc-bind-port=18081
+      - --confirm-external-bind
+      - --rpc-access-control-origins=*
+      - --p2p-bind-ip=8.0.0.10
+      - --p2p-bind-port=18080
+      - --seed-node=3.0.0.11:18080
+      - --seed-node=2.0.0.10:18080
+      - --seed-node=1.0.0.10:18080
+      - --seed-node=177.0.0.10:18080
+      - --seed-node=41.0.0.10:18080
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        DNS_PUBLIC: tcp://3.0.0.10
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        MONERO_BLOCK_SYNC_SIZE: '1'
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 190s
+      expected_final_state: running
+    bandwidth_down: '1000000000'
+    bandwidth_up: '1000000000'
+  relay-015:
+    network_node_id: 204
+    ip_addr: 37.0.0.10
+    blocked_inbound_ports:
+    - 18080
+    processes:
+    - path: /root/monerosim/archived_runs/20261224_134110_trial-short/shadow_output/scripts/monerod-p11924fix-quiet
+      args:
+      - /root/.monerosim/bin/monerod-p11924fix
+      - --data-dir=/tmp/monerosim-20261224_134110_trial-short/monero-relay-015
+      - --log-file=/tmp/monerosim-20261224_134110_trial-short/monero-relay-015/bitmonero.log
+      - --regtest
+      - --keep-fakechain
+      - --prep-blocks-threads=2
+      - --max-concurrency=2
+      - --db-sync-mode=fastest
+      - --log-level=*:WARNING,default:INFO,blockchain:INFO,txpool:INFO,net.p2p.msg:INFO,net.p2p.traffic:INFO,daemon.rpc:INFO,global:INFO,stacktrace:INFO,logging:INFO,msgwriter:INFO,verify:FATAL,serialization:FATAL,perf.*:FATAL
+      - --max-connections-per-ip=4
+      - --max-log-file-size=0
+      - --no-zmq
+      - --non-interactive
+      - --rpc-bind-ip=37.0.0.10
+      - --rpc-bind-port=18081
+      - --confirm-external-bind
+      - --rpc-access-control-origins=*
+      - --p2p-bind-ip=37.0.0.10
+      - --p2p-bind-port=18080
+      - --seed-node=3.0.0.11:18080
+      - --seed-node=2.0.0.10:18080
+      - --seed-node=1.0.0.10:18080
+      - --seed-node=177.0.0.10:18080
+      - --seed-node=41.0.0.10:18080
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        DNS_PUBLIC: tcp://3.0.0.10
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        MONERO_BLOCK_SYNC_SIZE: '1'
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 200s
+      expected_final_state: running
+    bandwidth_down: '1000000000'
+    bandwidth_up: '1000000000'
+  relay-016:
+    network_node_id: 504
+    ip_addr: 39.0.0.10
+    blocked_inbound_ports:
+    - 18080
+    processes:
+    - path: /root/monerosim/archived_runs/20261224_134110_trial-short/shadow_output/scripts/monerod-p11924fix-quiet
+      args:
+      - /root/.monerosim/bin/monerod-p11924fix
+      - --data-dir=/tmp/monerosim-20261224_134110_trial-short/monero-relay-016
+      - --log-file=/tmp/monerosim-20261224_134110_trial-short/monero-relay-016/bitmonero.log
+      - --regtest
+      - --keep-fakechain
+      - --prep-blocks-threads=2
+      - --max-concurrency=2
+      - --db-sync-mode=fastest
+      - --log-level=*:WARNING,default:INFO,blockchain:INFO,txpool:INFO,net.p2p.msg:INFO,net.p2p.traffic:INFO,daemon.rpc:INFO,global:INFO,stacktrace:INFO,logging:INFO,msgwriter:INFO,verify:FATAL,serialization:FATAL,perf.*:FATAL
+      - --max-connections-per-ip=4
+      - --max-log-file-size=0
+      - --no-zmq
+      - --non-interactive
+      - --rpc-bind-ip=39.0.0.10
+      - --rpc-bind-port=18081
+      - --confirm-external-bind
+      - --rpc-access-control-origins=*
+      - --p2p-bind-ip=39.0.0.10
+      - --p2p-bind-port=18080
+      - --seed-node=3.0.0.11:18080
+      - --seed-node=2.0.0.10:18080
+      - --seed-node=1.0.0.10:18080
+      - --seed-node=177.0.0.10:18080
+      - --seed-node=41.0.0.10:18080
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        DNS_PUBLIC: tcp://3.0.0.10
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        MONERO_BLOCK_SYNC_SIZE: '1'
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 210s
+      expected_final_state: running
+    bandwidth_down: '1000000000'
+    bandwidth_up: '1000000000'
+  relay-017:
+    network_node_id: 804
+    ip_addr: 187.0.0.10
+    blocked_inbound_ports:
+    - 18080
+    processes:
+    - path: /root/monerosim/archived_runs/20261224_134110_trial-short/shadow_output/scripts/monerod-p11924fix-quiet
+      args:
+      - /root/.monerosim/bin/monerod-p11924fix
+      - --data-dir=/tmp/monerosim-20261224_134110_trial-short/monero-relay-017
+      - --log-file=/tmp/monerosim-20261224_134110_trial-short/monero-relay-017/bitmonero.log
+      - --regtest
+      - --keep-fakechain
+      - --prep-blocks-threads=2
+      - --max-concurrency=2
+      - --db-sync-mode=fastest
+      - --log-level=*:WARNING,default:INFO,blockchain:INFO,txpool:INFO,net.p2p.msg:INFO,net.p2p.traffic:INFO,daemon.rpc:INFO,global:INFO,stacktrace:INFO,logging:INFO,msgwriter:INFO,verify:FATAL,serialization:FATAL,perf.*:FATAL
+      - --max-connections-per-ip=4
+      - --max-log-file-size=0
+      - --no-zmq
+      - --non-interactive
+      - --rpc-bind-ip=187.0.0.10
+      - --rpc-bind-port=18081
+      - --confirm-external-bind
+      - --rpc-access-control-origins=*
+      - --p2p-bind-ip=187.0.0.10
+      - --p2p-bind-port=18080
+      - --seed-node=3.0.0.11:18080
+      - --seed-node=2.0.0.10:18080
+      - --seed-node=1.0.0.10:18080
+      - --seed-node=177.0.0.10:18080
+      - --seed-node=41.0.0.10:18080
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        DNS_PUBLIC: tcp://3.0.0.10
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        MONERO_BLOCK_SYNC_SIZE: '1'
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 220s
+      expected_final_state: running
+    bandwidth_down: '1000000000'
+    bandwidth_up: '1000000000'
+  relay-018:
+    network_node_id: 1004
+    ip_addr: 196.0.0.10
+    blocked_inbound_ports:
+    - 18080
+    processes:
+    - path: /root/monerosim/archived_runs/20261224_134110_trial-short/shadow_output/scripts/monerod-p11924fix-quiet
+      args:
+      - /root/.monerosim/bin/monerod-p11924fix
+      - --data-dir=/tmp/monerosim-20261224_134110_trial-short/monero-relay-018
+      - --log-file=/tmp/monerosim-20261224_134110_trial-short/monero-relay-018/bitmonero.log
+      - --regtest
+      - --keep-fakechain
+      - --prep-blocks-threads=2
+      - --max-concurrency=2
+      - --db-sync-mode=fastest
+      - --log-level=*:WARNING,default:INFO,blockchain:INFO,txpool:INFO,net.p2p.msg:INFO,net.p2p.traffic:INFO,daemon.rpc:INFO,global:INFO,stacktrace:INFO,logging:INFO,msgwriter:INFO,verify:FATAL,serialization:FATAL,perf.*:FATAL
+      - --max-connections-per-ip=4
+      - --max-log-file-size=0
+      - --no-zmq
+      - --non-interactive
+      - --rpc-bind-ip=196.0.0.10
+      - --rpc-bind-port=18081
+      - --confirm-external-bind
+      - --rpc-access-control-origins=*
+      - --p2p-bind-ip=196.0.0.10
+      - --p2p-bind-port=18080
+      - --seed-node=3.0.0.11:18080
+      - --seed-node=2.0.0.10:18080
+      - --seed-node=1.0.0.10:18080
+      - --seed-node=177.0.0.10:18080
+      - --seed-node=41.0.0.10:18080
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        DNS_PUBLIC: tcp://3.0.0.10
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        MONERO_BLOCK_SYNC_SIZE: '1'
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 230s
+      expected_final_state: running
+    bandwidth_down: '1000000000'
+    bandwidth_up: '1000000000'
+  simulation-monitor:
+    network_node_id: 0
+    ip_addr: 3.0.0.12
+    processes:
+    - path: /bin/bash
+      args:
+      - /root/monerosim/archived_runs/20261224_134110_trial-short/shadow_output/scripts/simulation-monitor_wrapper.sh
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 5s
+      expected_final_state: running
+    bandwidth_down: '1000000000'
+    bandwidth_up: '1000000000'
+  user-001:
+    network_node_id: 1104
+    ip_addr: 139.0.0.10
+    blocked_inbound_ports:
+    - 18080
+    processes:
+    - path: /root/monerosim/archived_runs/20261224_134110_trial-short/shadow_output/scripts/monerod-p11924fix-quiet
+      args:
+      - /root/.monerosim/bin/monerod-p11924fix
+      - --data-dir=/tmp/monerosim-20261224_134110_trial-short/monero-user-001
+      - --log-file=/tmp/monerosim-20261224_134110_trial-short/monero-user-001/bitmonero.log
+      - --regtest
+      - --keep-fakechain
+      - --prep-blocks-threads=2
+      - --max-concurrency=2
+      - --db-sync-mode=fastest
+      - --log-level=*:WARNING,default:INFO,blockchain:INFO,txpool:INFO,net.p2p.msg:INFO,net.p2p.traffic:INFO,daemon.rpc:INFO,global:INFO,stacktrace:INFO,logging:INFO,msgwriter:INFO,verify:FATAL,serialization:FATAL,perf.*:FATAL
+      - --max-connections-per-ip=4
+      - --max-log-file-size=0
+      - --no-zmq
+      - --non-interactive
+      - --rpc-bind-ip=139.0.0.10
+      - --rpc-bind-port=18081
+      - --confirm-external-bind
+      - --rpc-access-control-origins=*
+      - --p2p-bind-ip=139.0.0.10
+      - --p2p-bind-port=18080
+      - --seed-node=3.0.0.11:18080
+      - --seed-node=2.0.0.10:18080
+      - --seed-node=1.0.0.10:18080
+      - --seed-node=177.0.0.10:18080
+      - --seed-node=41.0.0.10:18080
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        DNS_PUBLIC: tcp://3.0.0.10
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        MONERO_BLOCK_SYNC_SIZE: '1'
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 60s
+      expected_final_state: running
+    - path: /root/.monerosim/bin/monero-wallet-rpc-v1
+      args:
+      - --daemon-address=http://139.0.0.10:18081
+      - --rpc-bind-port=18082
+      - --rpc-bind-ip=139.0.0.10
+      - --disable-rpc-login
+      - --trusted-daemon
+      - --wallet-dir=/tmp/monerosim-20261224_134110_trial-short/shared/user-001_wallet
+      - --shared-ringdb-dir=/tmp/monerosim-20261224_134110_trial-short/shared/user-001_ringdb
+      - --confirm-external-bind
+      - --allow-mismatched-daemon-version
+      - --log-level=0
+      - --daemon-ssl-allow-any-cert
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 62s
+      expected_final_state: running
+    - path: /bin/bash
+      args:
+      - /root/monerosim/archived_runs/20261224_134110_trial-short/shadow_output/scripts/agent_user-001_wrapper.sh
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 65s
+      shutdown_time: 1320s
+      expected_final_state:
+        exited: 0
+    bandwidth_down: '1000000000'
+    bandwidth_up: '1000000000'
+  user-002:
+    network_node_id: 5
+    ip_addr: 9.0.0.10
+    processes:
+    - path: /root/monerosim/archived_runs/20261224_134110_trial-short/shadow_output/scripts/monerod-p11924fix-quiet
+      args:
+      - /root/.monerosim/bin/monerod-p11924fix
+      - --data-dir=/tmp/monerosim-20261224_134110_trial-short/monero-user-002
+      - --log-file=/tmp/monerosim-20261224_134110_trial-short/monero-user-002/bitmonero.log
+      - --regtest
+      - --keep-fakechain
+      - --prep-blocks-threads=2
+      - --max-concurrency=2
+      - --db-sync-mode=fastest
+      - --log-level=*:WARNING,default:INFO,blockchain:INFO,txpool:INFO,net.p2p.msg:INFO,net.p2p.traffic:INFO,daemon.rpc:INFO,global:INFO,stacktrace:INFO,logging:INFO,msgwriter:INFO,verify:FATAL,serialization:FATAL,perf.*:FATAL
+      - --max-connections-per-ip=4
+      - --max-log-file-size=0
+      - --no-zmq
+      - --non-interactive
+      - --rpc-bind-ip=9.0.0.10
+      - --rpc-bind-port=18081
+      - --confirm-external-bind
+      - --rpc-access-control-origins=*
+      - --p2p-bind-ip=9.0.0.10
+      - --p2p-bind-port=18080
+      - --seed-node=3.0.0.11:18080
+      - --seed-node=2.0.0.10:18080
+      - --seed-node=1.0.0.10:18080
+      - --seed-node=177.0.0.10:18080
+      - --seed-node=41.0.0.10:18080
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        DNS_PUBLIC: tcp://3.0.0.10
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        MONERO_BLOCK_SYNC_SIZE: '1'
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 65s
+      expected_final_state: running
+    - path: /root/.monerosim/bin/monero-wallet-rpc-v1
+      args:
+      - --daemon-address=http://9.0.0.10:18081
+      - --rpc-bind-port=18082
+      - --rpc-bind-ip=9.0.0.10
+      - --disable-rpc-login
+      - --trusted-daemon
+      - --wallet-dir=/tmp/monerosim-20261224_134110_trial-short/shared/user-002_wallet
+      - --shared-ringdb-dir=/tmp/monerosim-20261224_134110_trial-short/shared/user-002_ringdb
+      - --confirm-external-bind
+      - --allow-mismatched-daemon-version
+      - --log-level=0
+      - --daemon-ssl-allow-any-cert
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 67s
+      expected_final_state: running
+    - path: /bin/bash
+      args:
+      - /root/monerosim/archived_runs/20261224_134110_trial-short/shadow_output/scripts/agent_user-002_wrapper.sh
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 70s
+      shutdown_time: 1320s
+      expected_final_state:
+        exited: 0
+    bandwidth_down: '1000000000'
+    bandwidth_up: '1000000000'
+  user-003:
+    network_node_id: 205
+    ip_addr: 46.0.0.10
+    blocked_inbound_ports:
+    - 18080
+    processes:
+    - path: /root/monerosim/archived_runs/20261224_134110_trial-short/shadow_output/scripts/monerod-p11924fix-quiet
+      args:
+      - /root/.monerosim/bin/monerod-p11924fix
+      - --data-dir=/tmp/monerosim-20261224_134110_trial-short/monero-user-003
+      - --log-file=/tmp/monerosim-20261224_134110_trial-short/monero-user-003/bitmonero.log
+      - --regtest
+      - --keep-fakechain
+      - --prep-blocks-threads=2
+      - --max-concurrency=2
+      - --db-sync-mode=fastest
+      - --log-level=*:WARNING,default:INFO,blockchain:INFO,txpool:INFO,net.p2p.msg:INFO,net.p2p.traffic:INFO,daemon.rpc:INFO,global:INFO,stacktrace:INFO,logging:INFO,msgwriter:INFO,verify:FATAL,serialization:FATAL,perf.*:FATAL
+      - --max-connections-per-ip=4
+      - --max-log-file-size=0
+      - --no-zmq
+      - --non-interactive
+      - --rpc-bind-ip=46.0.0.10
+      - --rpc-bind-port=18081
+      - --confirm-external-bind
+      - --rpc-access-control-origins=*
+      - --p2p-bind-ip=46.0.0.10
+      - --p2p-bind-port=18080
+      - --seed-node=3.0.0.11:18080
+      - --seed-node=2.0.0.10:18080
+      - --seed-node=1.0.0.10:18080
+      - --seed-node=177.0.0.10:18080
+      - --seed-node=41.0.0.10:18080
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        DNS_PUBLIC: tcp://3.0.0.10
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        MONERO_BLOCK_SYNC_SIZE: '1'
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 70s
+      expected_final_state: running
+    - path: /root/.monerosim/bin/monero-wallet-rpc-v1
+      args:
+      - --daemon-address=http://46.0.0.10:18081
+      - --rpc-bind-port=18082
+      - --rpc-bind-ip=46.0.0.10
+      - --disable-rpc-login
+      - --trusted-daemon
+      - --wallet-dir=/tmp/monerosim-20261224_134110_trial-short/shared/user-003_wallet
+      - --shared-ringdb-dir=/tmp/monerosim-20261224_134110_trial-short/shared/user-003_ringdb
+      - --confirm-external-bind
+      - --allow-mismatched-daemon-version
+      - --log-level=0
+      - --daemon-ssl-allow-any-cert
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 72s
+      expected_final_state: running
+    - path: /bin/bash
+      args:
+      - /root/monerosim/archived_runs/20261224_134110_trial-short/shadow_output/scripts/agent_user-003_wrapper.sh
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 75s
+      shutdown_time: 1320s
+      expected_final_state:
+        exited: 0
+    bandwidth_down: '1000000000'
+    bandwidth_up: '1000000000'
+  user-004:
+    network_node_id: 505
+    ip_addr: 42.0.0.10
+    blocked_inbound_ports:
+    - 18080
+    processes:
+    - path: /root/monerosim/archived_runs/20261224_134110_trial-short/shadow_output/scripts/monerod-p11924fix-quiet
+      args:
+      - /root/.monerosim/bin/monerod-p11924fix
+      - --data-dir=/tmp/monerosim-20261224_134110_trial-short/monero-user-004
+      - --log-file=/tmp/monerosim-20261224_134110_trial-short/monero-user-004/bitmonero.log
+      - --regtest
+      - --keep-fakechain
+      - --prep-blocks-threads=2
+      - --max-concurrency=2
+      - --db-sync-mode=fastest
+      - --log-level=*:WARNING,default:INFO,blockchain:INFO,txpool:INFO,net.p2p.msg:INFO,net.p2p.traffic:INFO,daemon.rpc:INFO,global:INFO,stacktrace:INFO,logging:INFO,msgwriter:INFO,verify:FATAL,serialization:FATAL,perf.*:FATAL
+      - --max-connections-per-ip=4
+      - --max-log-file-size=0
+      - --no-zmq
+      - --non-interactive
+      - --rpc-bind-ip=42.0.0.10
+      - --rpc-bind-port=18081
+      - --confirm-external-bind
+      - --rpc-access-control-origins=*
+      - --p2p-bind-ip=42.0.0.10
+      - --p2p-bind-port=18080
+      - --seed-node=3.0.0.11:18080
+      - --seed-node=2.0.0.10:18080
+      - --seed-node=1.0.0.10:18080
+      - --seed-node=177.0.0.10:18080
+      - --seed-node=41.0.0.10:18080
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        DNS_PUBLIC: tcp://3.0.0.10
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        MONERO_BLOCK_SYNC_SIZE: '1'
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 75s
+      expected_final_state: running
+    - path: /root/.monerosim/bin/monero-wallet-rpc-v1
+      args:
+      - --daemon-address=http://42.0.0.10:18081
+      - --rpc-bind-port=18082
+      - --rpc-bind-ip=42.0.0.10
+      - --disable-rpc-login
+      - --trusted-daemon
+      - --wallet-dir=/tmp/monerosim-20261224_134110_trial-short/shared/user-004_wallet
+      - --shared-ringdb-dir=/tmp/monerosim-20261224_134110_trial-short/shared/user-004_ringdb
+      - --confirm-external-bind
+      - --allow-mismatched-daemon-version
+      - --log-level=0
+      - --daemon-ssl-allow-any-cert
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 77s
+      expected_final_state: running
+    - path: /bin/bash
+      args:
+      - /root/monerosim/archived_runs/20261224_134110_trial-short/shadow_output/scripts/agent_user-004_wrapper.sh
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 80s
+      shutdown_time: 1320s
+      expected_final_state:
+        exited: 0
+    bandwidth_down: '1000000000'
+    bandwidth_up: '1000000000'
+  user-005:
+    network_node_id: 805
+    ip_addr: 189.0.0.10
+    blocked_inbound_ports:
+    - 18080
+    processes:
+    - path: /root/monerosim/archived_runs/20261224_134110_trial-short/shadow_output/scripts/monerod-p11924fix-quiet
+      args:
+      - /root/.monerosim/bin/monerod-p11924fix
+      - --data-dir=/tmp/monerosim-20261224_134110_trial-short/monero-user-005
+      - --log-file=/tmp/monerosim-20261224_134110_trial-short/monero-user-005/bitmonero.log
+      - --regtest
+      - --keep-fakechain
+      - --prep-blocks-threads=2
+      - --max-concurrency=2
+      - --db-sync-mode=fastest
+      - --log-level=*:WARNING,default:INFO,blockchain:INFO,txpool:INFO,net.p2p.msg:INFO,net.p2p.traffic:INFO,daemon.rpc:INFO,global:INFO,stacktrace:INFO,logging:INFO,msgwriter:INFO,verify:FATAL,serialization:FATAL,perf.*:FATAL
+      - --max-connections-per-ip=4
+      - --max-log-file-size=0
+      - --no-zmq
+      - --non-interactive
+      - --rpc-bind-ip=189.0.0.10
+      - --rpc-bind-port=18081
+      - --confirm-external-bind
+      - --rpc-access-control-origins=*
+      - --p2p-bind-ip=189.0.0.10
+      - --p2p-bind-port=18080
+      - --seed-node=3.0.0.11:18080
+      - --seed-node=2.0.0.10:18080
+      - --seed-node=1.0.0.10:18080
+      - --seed-node=177.0.0.10:18080
+      - --seed-node=41.0.0.10:18080
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        DNS_PUBLIC: tcp://3.0.0.10
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        MONERO_BLOCK_SYNC_SIZE: '1'
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 80s
+      expected_final_state: running
+    - path: /root/.monerosim/bin/monero-wallet-rpc-v1
+      args:
+      - --daemon-address=http://189.0.0.10:18081
+      - --rpc-bind-port=18082
+      - --rpc-bind-ip=189.0.0.10
+      - --disable-rpc-login
+      - --trusted-daemon
+      - --wallet-dir=/tmp/monerosim-20261224_134110_trial-short/shared/user-005_wallet
+      - --shared-ringdb-dir=/tmp/monerosim-20261224_134110_trial-short/shared/user-005_ringdb
+      - --confirm-external-bind
+      - --allow-mismatched-daemon-version
+      - --log-level=0
+      - --daemon-ssl-allow-any-cert
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 82s
+      expected_final_state: running
+    - path: /bin/bash
+      args:
+      - /root/monerosim/archived_runs/20261224_134110_trial-short/shadow_output/scripts/agent_user-005_wrapper.sh
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 85s
+      shutdown_time: 1320s
+      expected_final_state:
+        exited: 0
+    bandwidth_down: '1000000000'
+    bandwidth_up: '1000000000'
+  user-006:
+    network_node_id: 1005
+    ip_addr: 197.0.0.10
+    blocked_inbound_ports:
+    - 18080
+    processes:
+    - path: /root/monerosim/archived_runs/20261224_134110_trial-short/shadow_output/scripts/monerod-p11924fix-quiet
+      args:
+      - /root/.monerosim/bin/monerod-p11924fix
+      - --data-dir=/tmp/monerosim-20261224_134110_trial-short/monero-user-006
+      - --log-file=/tmp/monerosim-20261224_134110_trial-short/monero-user-006/bitmonero.log
+      - --regtest
+      - --keep-fakechain
+      - --prep-blocks-threads=2
+      - --max-concurrency=2
+      - --db-sync-mode=fastest
+      - --log-level=*:WARNING,default:INFO,blockchain:INFO,txpool:INFO,net.p2p.msg:INFO,net.p2p.traffic:INFO,daemon.rpc:INFO,global:INFO,stacktrace:INFO,logging:INFO,msgwriter:INFO,verify:FATAL,serialization:FATAL,perf.*:FATAL
+      - --max-connections-per-ip=4
+      - --max-log-file-size=0
+      - --no-zmq
+      - --non-interactive
+      - --rpc-bind-ip=197.0.0.10
+      - --rpc-bind-port=18081
+      - --confirm-external-bind
+      - --rpc-access-control-origins=*
+      - --p2p-bind-ip=197.0.0.10
+      - --p2p-bind-port=18080
+      - --seed-node=3.0.0.11:18080
+      - --seed-node=2.0.0.10:18080
+      - --seed-node=1.0.0.10:18080
+      - --seed-node=177.0.0.10:18080
+      - --seed-node=41.0.0.10:18080
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        DNS_PUBLIC: tcp://3.0.0.10
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        MONERO_BLOCK_SYNC_SIZE: '1'
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 85s
+      expected_final_state: running
+    - path: /root/.monerosim/bin/monero-wallet-rpc-v1
+      args:
+      - --daemon-address=http://197.0.0.10:18081
+      - --rpc-bind-port=18082
+      - --rpc-bind-ip=197.0.0.10
+      - --disable-rpc-login
+      - --trusted-daemon
+      - --wallet-dir=/tmp/monerosim-20261224_134110_trial-short/shared/user-006_wallet
+      - --shared-ringdb-dir=/tmp/monerosim-20261224_134110_trial-short/shared/user-006_ringdb
+      - --confirm-external-bind
+      - --allow-mismatched-daemon-version
+      - --log-level=0
+      - --daemon-ssl-allow-any-cert
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 87s
+      expected_final_state: running
+    - path: /bin/bash
+      args:
+      - /root/monerosim/archived_runs/20261224_134110_trial-short/shadow_output/scripts/agent_user-006_wrapper.sh
+      environment:
+        DIFFICULTY_CACHE_TTL: '30'
+        GLIBC_TUNABLES: glibc.malloc.arena_max=1
+        HOME: /root
+        MALLOC_ARENA_MAX: '1'
+        MALLOC_MMAP_THRESHOLD_: '131072'
+        MALLOC_TRIM_THRESHOLD_: '131072'
+        MONEROSIM_DAEMON_DATA_DIR: /tmp/monerosim-20261224_134110_trial-short
+        MONEROSIM_SHARED_DIR: /tmp/monerosim-20261224_134110_trial-short/shared
+        PROCESS_THREADS: '2'
+        PYTHONHASHSEED: '0'
+        PYTHONUNBUFFERED: '1'
+        SIMULATION_SEED: '12345'
+        VENV_SITE_PACKAGES: /root/monerosim/venv/lib/python3.10/site-packages
+      start_time: 90s
+      shutdown_time: 1320s
+      expected_final_state:
+        exited: 0
+    bandwidth_down: '1000000000'
+    bandwidth_up: '1000000000'

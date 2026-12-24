@@ -1,0 +1,10 @@
+Cloning into 'monerosim'...
+cargo 1.100.1 (3acc79c0c 2026-11-05)
+KSM: ready (run=1, pages_to_scan=20000 every 20 ms, ~4096 MB/s)
+Cloning into '/root/monero'...
+monerod-v1: Monero 'Fluorine Fermi' (v0.18.1.0-b1f147d20) sha256 f5176802cf9cad10
+monerod-master: Monero 'Fluorine Fermi' (v0.18.1.0-83d90c7cc) sha256 af6688b1736f352c
+monerod-p11924: Monero 'Fluorine Fermi' (v0.18.1.0-fe8ef1440) sha256 2a575d379874daae
+monerod-silent: Monero 'Fluorine Fermi' (v0.18.1.0-83d90c7cc) sha256 2871a4dd8b7ff692
+monerod-p11924fix: Monero 'Fluorine Fermi' (v0.18.1.0-fe8ef1440) sha256 78ccad5b6e96cb04
+BUILD_OK

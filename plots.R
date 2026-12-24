@@ -234,3 +234,62 @@ save.png("seeds", ggplot(long, aes(version, value, fill = version)) + geom_col(w
     subtitle = "Top row: higher is better. Other rows: lower is better. A seed changes who is silent and who connects to whom.",
     x = NULL, y = NULL, caption = "130 nodes and 6 seed nodes, one run per bar. github.com/plowsof/txrelay-v2-sim") + plot.theme +
   theme(axis.text.x = element_blank(), axis.ticks.x = element_blank(), strip.placement = "outside"), 900)
+
+# Tests that start from a ready-made chain: 43 minutes with 136 nodes, 2 hours with blocks, and 1,000 nodes.
+# Not comparable with the runs above: the txs start 15 minutes in, not 5 hours, so every node has fresh connections.
+ready <- CJ(arm = c("master-silent", "p11924-silent", "p11924fix-silent"), test = c("short", "seed3-short", "2h", "1k"), sorted = FALSE)
+ready[, run := paste0(arm, "-", test)]
+ready[, version := factor(c("master-silent" = "Master", "p11924-silent" = "#11924", "p11924fix-silent" = "#11924 + patch")[arm],
+  levels = c("Master", "#11924", "#11924 + patch"))]
+ready[, test := factor(test, levels = c("short", "seed3-short", "2h", "1k"),
+  labels = c("136 nodes,\nseed 1", "136 nodes,\nseed 3", "136 nodes,\n2 hours of txs", "1,000 nodes"))]
+arrivals <- rbindlist(lapply(ready$run, function(r) {
+  x <- data.table(run = r, read.csv(paste0("results/csv/", r, "-arrivals.csv.gz")))
+  # Only the 2 hour test has blocks. A block also brings the tx to every node, so leave out txs with a block in their first 90 s.
+  # In the few slower ones, the last nodes got the tx from the block.
+  if (grepl("2h", r)) {
+    x <- merge(x, data.table(read.csv(paste0("results/csv/", r, "-txs.csv.gz"))), by = "tx")[is.na(next_block) | next_block > 90]
+    x[is.na(seconds), seconds := next_block]
+    x <- x[, .(run, tx, node, seconds)]
+  }
+  x
+}))
+stopifnot(!anyNA(arrivals$seconds))
+arrivals <- merge(arrivals, ready[, .(run, version, test)], by = "run")
+per.tx <- arrivals[, .(t5 = sort(seconds)[ceiling(0.05 * .N)], t95 = sort(seconds)[ceiling(0.95 * .N)]), by = .(test, version, run, tx)]
+by.test <- per.tx[, .(txs = .N, median = median(t95), p95 = quantile(t95, 0.95), slowest = max(t95), over.10s = 100 * mean(t95 > 10),
+  stalled = 100 * mean(t5 > 10), stalled.txs = sum(t5 > 10)), by = .(test, version, run)]
+by.test[, dropped := sapply(run, function(r) jsonlite::fromJSON(paste0("results/", r, ".json"))$events_whole_run$peers_dropped)]
+by.test <- by.test[order(test, version)]
+print(by.test)
+fwrite(by.test[, c(.(run = run, version = version), lapply(.SD, function(v) if (is.double(v)) round(v, 2) else v)),
+  .SDcols = c("txs", "dropped", "median", "p95", "slowest", "over.10s", "stalled", "stalled.txs")], "results/ready-chain-comparison.csv")
+measures <- c(dropped = "Silent peers dropped", over.10s = "Txs that took\nover 10 s (%)",
+  median = "Median time to\n95% of nodes (s)", stalled = "Txs stalled at\nthe start (%)")
+long <- melt(by.test, id.vars = c("test", "version"), measure.vars = names(measures))
+long[, label := ifelse(variable == "dropped", format(round(value), big.mark = ",", trim = TRUE), sprintf("%.1f", value))]
+save.png("ready-chain", ggplot(long, aes(version, value, fill = version)) + geom_col(width = 0.75) +
+  geom_text(aes(label = label), vjust = -0.35, size = 4.5) +
+  facet_grid(variable ~ test, scales = "free_y", switch = "y", labeller = labeller(variable = measures)) +
+  scale_fill_manual(name = NULL, values = patch.colours) + scale_y_continuous(expand = expansion(mult = c(0, 0.2))) +
+  labs(title = "Shorter tests, a longer one and a bigger one, 10% silent peers",
+    subtitle = "Top row: higher is better, compare within a column only. Other rows: lower is better.\nStalled = after 10 s, fewer than 5% of the nodes had the tx.",
+    x = NULL, y = NULL, caption = "One run per bar. github.com/plowsof/txrelay-v2-sim") + plot.theme +
+  theme(axis.text.x = element_blank(), axis.ticks.x = element_blank(), strip.placement = "outside", panel.spacing.y = unit(14, "pt")), 950)
+
+save.png("ready-chain-arrivals", ggplot(arrivals[grepl("2h|1k", run)], aes(seconds, colour = version)) +
+  stat_ecdf(linewidth = 1, pad = FALSE) + facet_grid(test ~ .) + log.seconds + coord_cartesian(xlim = c(0.5, 60)) +
+  scale_colour_manual(name = NULL, values = patch.colours) + scale_y_continuous(labels = function(x) paste0(100 * x, "%")) +
+  labs(title = "How quickly nodes receive a tx: 2 hours of txs, and 1,000 nodes",
+    subtitle = "Height of a line = share of deliveries finished by that time. Higher and further left is better. 10% silent peers.",
+    x = "Seconds since first public broadcast (log scale)", y = "Share of deliveries (one per tx and node)",
+    caption = "One random seed. github.com/plowsof/txrelay-v2-sim") + plot.theme, 800)
+
+over.time <- rbindlist(lapply(ready[grepl("2h", run), run], function(r)
+  data.table(run = r, minute = sort(read.csv(paste0("results/csv/", r, "-drops.csv.gz"))$seconds) / 60)[, total := .I]))
+over.time <- merge(over.time, ready[, .(run, version)], by = "run")
+save.png("drops-over-time", ggplot(over.time, aes(minute, total, colour = version)) + geom_step(linewidth = 1) +
+  scale_colour_manual(name = NULL, values = patch.colours) + scale_x_continuous(breaks = seq(0, 140, 20)) +
+  labs(title = "Silent peers dropped so far, 2 hours of txs, 136 nodes",
+    subtitle = "The txs start at minute 15. Every time a node drops a peer counts once.",
+    x = "Simulated minutes", y = "Peers dropped by all nodes together", caption = "One random seed. github.com/plowsof/txrelay-v2-sim") + plot.theme, 550)

@@ -1,5 +1,5 @@
 diff --git a/agents/autonomous_miner.py b/agents/autonomous_miner.py
-index 36133d9..d7d594a 100644
+index 36133d9..134ed33 100644
 --- a/agents/autonomous_miner.py
 +++ b/agents/autonomous_miner.py
 @@ -17,7 +17,7 @@ import fcntl
@@ -11,6 +11,15 @@ index 36133d9..d7d594a 100644
  from .constants import TARGET_BLOCK_TIME_SECS, DEFAULT_SIMULATION_SEED
  from .file_locking import acquire_flock, release_flock
  from .monero_rpc import MoneroRPC, WalletRPC, RPCError, MethodNotAvailableError
+@@ -58,7 +58,7 @@ class AutonomousMinerAgent(BaseAgent):
+         # (relative error ~1/sqrt(N)), short enough to track a real hashrate
+         # change within a plausible retarget period. DAA_WINDOW=0 disables
+         # the correction entirely (pure fixed-rate pacing).
+-        self.daa_window = int(os.getenv('DAA_WINDOW', '30'))
++        self.daa_window = int(self.attributes.get('daa_window') or os.getenv('DAA_WINDOW', '30'))
+         self.daa_min = float(os.getenv('DAA_MIN', '0.1'))
+         self.daa_max = float(os.getenv('DAA_MAX', '10.0'))
+         # Corrections begin only once every block in the window is a
 @@ -734,6 +734,11 @@ class AutonomousMinerAgent(BaseAgent):
          if self.native_mode:
              return self._native_run_iteration()

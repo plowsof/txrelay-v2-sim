@@ -10,8 +10,8 @@ one() {
   MONEROSIM_SKIP_MONERO_CHECK=1 ./run_sim.sh --config "$config" --ksm --no-monitor \
     --run-dir-file "$HOME/results/$1.dir" > "$HOME/results/$1.log" 2>&1
   echo "$1 exit $?"
-  python3 "$HERE/analyze.py" --settle "${SETTLE:-600}" "$(cat "$HOME/results/$1.dir")" > "$HOME/results/$1.json"
-  case $1 in v1|v2|mixed) ;; *) python3 "$HERE/requests.py" --settle "${SETTLE:-600}" --csv "$HOME/results/$1" "$(cat "$HOME/results/$1.dir")" > "$HOME/results/$1.requests.json" ;; esac
+  python3 "$HERE/analyze.py" --from-hour "${FROM_HOUR:-5}" --settle "${SETTLE:-600}" "$(cat "$HOME/results/$1.dir")" > "$HOME/results/$1.json"
+  case $1 in v1|v2|mixed) ;; *) python3 "$HERE/requests.py" --from-hour "${FROM_HOUR:-5}" --settle "${SETTLE:-600}" --csv "$HOME/results/$1" "$(cat "$HOME/results/$1.dir")" > "$HOME/results/$1.requests.json" ;; esac
 }
 # Start a minute apart, and never more than JOBS at once. Each run gets its own share of the CPUs: monerosim gives all of
 # them to the first run otherwise, and the rest slow each other down.
