@@ -1,0 +1,43 @@
+{
+ "run": "20261224_054758_p11924-silent-seed2",
+ "nodes": 136,
+ "txs": 340,
+ "txs_reaching_95pct": 340,
+ "copies_per_node_per_tx": 1.02,
+ "t50_s": {
+  "median": 2.5709999999999127,
+  "p95": 33.84100000000035,
+  "max": 47.955000000001746
+ },
+ "t95_s": {
+  "median": 4.330000000001746,
+  "p95": 34.97699999999895,
+  "max": 49.50500000000102
+ },
+ "tail_5_95_s": {
+  "median": 3.0119999999988067,
+  "p95": 6.770000000000437,
+  "max": 38.39300000000003
+ },
+ "last_node_s": {
+  "median": 9.318999999999505,
+  "p95": 37.80400000000009,
+  "max": 51.62000000000262
+ },
+ "share_of_nodes_over_20s_late": 0.0006,
+ "MB_sent_by_message": {
+  "full txs": 155.4,
+  "tx hashes": 88.8,
+  "1002": 27.47,
+  "1001": 3.79,
+  "tx requests": 2.97,
+  "1003": 0.02
+ },
+ "relay_kB_sent_per_node_per_tx": 5.35,
+ "events_whole_run": {
+  "requests_sent": 70586,
+  "timeouts": 709,
+  "peers_dropped": 40,
+  "withheld": 3072
+ }
+}

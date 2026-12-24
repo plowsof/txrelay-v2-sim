@@ -11,8 +11,9 @@ It runs real `monerod` builds under [Shadow](https://shadow.github.io/) with
 
 ## Results
 
-Seventeen runs on 22-24 December 2026, each with 130 nodes and 6 seed nodes, 0.3 txs a second and the same random seed.
-In twelve of them, 13 nodes misbehave:
+Twenty-six runs on 22-24 December 2026, each with 130 nodes and 6 seed nodes and 0.3 txs a second. Seventeen use the same
+random seed. The other nine repeat the silent peer test with [three more seeds](#four-random-seeds). In 21 runs, 13 nodes
+misbehave:
 
 - **Stalling peers** announce txs but send an empty reply 22 to 27 s after each request.
 - **Silent peers** announce txs and never answer.
@@ -24,7 +25,7 @@ In short:
 
 - #11924 greatly cuts the number of txs that get stuck, with all three kinds of peer.
 - #11924 has two side effects: silent peers are rarely dropped any more, and slow peers cause some double downloads.
-- A [small patch](#proposed-patch-for-silent-peers) makes nodes drop silent peers again.
+- A [small patch](#proposed-patch-for-silent-peers) makes nodes drop silent peers again. This held with all four seeds.
 - #11925 cuts the data spent on announcements by 41 to 44%, with no measurable slowdown.
 - With normal peers, neither PR is measurably faster or slower than master.
 - The PRs work together, and no tx was lost in any run.
@@ -93,7 +94,25 @@ that take over 10 s fall from 5.9% to 1.5% (master: 34.9%). With both PRs they f
 ([numbers](results/patch-comparison.csv)). With normal peers the patch shows no slowdown.
 
 **Do not read too much into the slow peers panel.** The patch looks better there too, but it should change nothing for slow
-peers. That gap is probably chance, and it shows how much two runs can differ. More random seeds are needed.
+peers. That gap is probably chance, and it shows how much two runs can differ.
+
+### Four random seeds
+
+![The same test in four different random networks](images/seeds.png)
+
+A seed changes which nodes are silent and who connects to whom. Seed 1 is the one used above. In all four networks
+([numbers](results/seed-comparison.csv)):
+
+- #11924 dropped far fewer silent peers than master: 7 to 40, against 109 to 293.
+- With the patch, nodes dropped more silent peers than master: 130 to 369.
+- The median time to 95% of nodes was longer with #11924 than on master: clearly in seeds 1 and 3, by only 0.2 s in seeds 2
+  and 4. With the patch it was within 0.1 s of master.
+- #11924 cut the txs that take over 10 s, with and without the patch.
+
+The patch does not clearly change how many txs take over 10 s: fewer in seeds 1 and 2, the same in seed 4, more in seed 3. In
+seed 3 a silent peer was the first to broadcast 15 txs with the patch and 3 without, and no version can fix those quickly.
+
+### What the patch does not do
 
 The patch does not help against stalling peers, because their empty reply still counts as an answer. It does not reduce
 double downloads either.
@@ -136,7 +155,7 @@ When a slow peer takes more than 5 s, #11924 asks a second peer and the tx can a
 
 ## Limits
 
-- One random seed, one load and a small network: these are early hints, not conclusions. The confidence intervals cover
+- One load, a small network, and one random seed for everything except silent peers: these are early hints, not conclusions. The confidence intervals cover
   differences between txs, not between networks.
 - Shadow does not charge processor time, so slow code or lock contention does not show.
 - A bad peer was sometimes the first to broadcast a tx, which no version can fix quickly. This is chance, and it differs
@@ -144,7 +163,7 @@ When a slow peer takes more than 5 s, #11924 asks a second peer and the tx can a
   those txs the medians are 24.5, 6.5 and 6.8 s with stalling peers, and 4.4, 7.0 and 6.6 s with silent peers. Both
   patch runs with silent peers had 5 such txs; without them the medians are 4.2 s (#11924) and 5.0 s (both PRs).
 - The patch run with normal peers was longer than the other normal runs, so it has more txs.
-- Next: other seeds and a 1,000-node network (their files are in `configs/`, without results yet). Not planned yet: churn.
+- Next: a 1,000-node network (`configs/*-1k.yaml`, no results yet). Not planned yet: churn, and more seeds for the other peers.
 
 ## Run it again
 

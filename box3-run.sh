@@ -13,9 +13,13 @@ one() {
   python3 "$HERE/analyze.py" --settle "${SETTLE:-600}" "$(cat "$HOME/results/$1.dir")" > "$HOME/results/$1.json"
   case $1 in v1|v2|mixed) ;; *) python3 "$HERE/requests.py" --settle "${SETTLE:-600}" --csv "$HOME/results/$1" "$(cat "$HOME/results/$1.dir")" > "$HOME/results/$1.requests.json" ;; esac
 }
-# Start a minute apart, and never more than JOBS at once.
+# Start a minute apart, and never more than JOBS at once. Each run gets its own share of the CPUs: monerosim gives all of
+# them to the first run otherwise, and the rest slow each other down.
+J=${JOBS:-2}; share=$(( $(nproc) / J )); declare -A slot
 for arm in "$@"; do
-  while (( $(jobs -rp | wc -l) >= ${JOBS:-2} )); do wait -n; done
-  one "$arm" & sleep 60
+  while (( $(jobs -rp | wc -l) >= J )); do wait -n; done
+  for ((s = 0; s < J; s++)); do [ -n "${slot[$s]:-}" ] && kill -0 "${slot[$s]}" 2>/dev/null || break; done
+  (taskset -cp "$((s * share))-$((s * share + share - 1))" "$BASHPID" > /dev/null; one "$arm") & slot[$s]=$!
+  sleep "${GAP:-60}"
 done
 wait

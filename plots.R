@@ -205,3 +205,32 @@ patch.table <- arrivals[, .(t95 = sort(seconds)[ceiling(0.95 * .N)]), by = .(pee
     percent.over.10s = round(100 * mean(t95 > 10), 1)), by = .(peers, version)][order(peers, version)]
 print(patch.table)
 fwrite(patch.table, "results/patch-comparison.csv")
+
+# Four random seeds: does the result hold in other networks?
+seeds <- CJ(arm = c("master-silent", "p11924-silent", "p11924fix-silent"), seed = 1:4, sorted = FALSE)
+seeds[, run := ifelse(seed == 1, arm, paste0(arm, "-seed", seed))]
+seeds[, version := factor(c("master-silent" = "Master", "p11924-silent" = "#11924", "p11924fix-silent" = "#11924 + patch")[arm],
+  levels = c("Master", "#11924", "#11924 + patch"))]
+by.seed <- rbindlist(lapply(seeds$run, function(r) {
+  x <- data.table(read.csv(paste0("results/csv/", r, "-arrivals.csv.gz")))
+  stopifnot(!anyNA(x$seconds))
+  t95 <- x[, .(t95 = sort(seconds)[ceiling(0.95 * .N)]), by = tx]$t95
+  held <- read.csv(paste0("results/csv/", r, "-requests.csv.gz"))$seconds
+  data.table(run = r, txs = length(t95), dropped = jsonlite::fromJSON(paste0("results/", r, ".json"))$events_whole_run$peers_dropped,
+    stuck.requests = 100 * mean(held > 5), over.10s = 100 * mean(t95 > 10), median = median(t95), p95 = quantile(t95, 0.95))
+}))
+by.seed <- merge(seeds[, .(run, seed, version)], by.seed, by = "run")[order(seed, version)]
+print(by.seed)
+fwrite(by.seed[, lapply(.SD, function(v) if (is.double(v)) round(v, 2) else v)], "results/seed-comparison.csv")
+measures <- c(dropped = "Silent peers dropped", stuck.requests = "Requests stuck\nover 5 s (%)",
+  over.10s = "Txs that took\nover 10 s (%)", median = "Median time to\n95% of nodes (s)")
+long <- melt(by.seed, id.vars = c("seed", "version"), measure.vars = names(measures))
+long[, label := ifelse(variable == "dropped", round(value), sprintf("%.1f", value))]
+save.png("seeds", ggplot(long, aes(version, value, fill = version)) + geom_col(width = 0.75) +
+  geom_text(aes(label = label), vjust = -0.35, size = 4.5) +
+  facet_grid(variable ~ seed, scales = "free_y", switch = "y", labeller = labeller(variable = measures, seed = function(x) paste("Seed", x))) +
+  scale_fill_manual(name = NULL, values = patch.colours) + scale_y_continuous(expand = expansion(mult = c(0, 0.2))) +
+  labs(title = "The same test in four different random networks, 10% silent peers",
+    subtitle = "Top row: higher is better. Other rows: lower is better. A seed changes who is silent and who connects to whom.",
+    x = NULL, y = NULL, caption = "130 nodes and 6 seed nodes, one run per bar. github.com/plowsof/txrelay-v2-sim") + plot.theme +
+  theme(axis.text.x = element_blank(), axis.ticks.x = element_blank(), strip.placement = "outside"), 900)
