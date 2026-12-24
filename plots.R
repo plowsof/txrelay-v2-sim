@@ -152,3 +152,56 @@ save.png("silent-peers-kept", ggplot(held, aes(version, requests)) +
   labs(title = "How requests held by silent peers for over 5 seconds ended",
     subtitle = "A node drops a peer after enough timeouts. With #11924 most of them never count, so the peer stays.",
     x = "monerod version", y = "Requests", caption = caption) + plot.theme, 650)
+
+# The proposed patch: the same scenarios with and without count-silent-peers.patch
+patched <- data.table(
+  run = c("master-silent", "p11924-silent", "p11924fix-silent", "both-silent", "bothfix-silent",
+    "master-slow", "p11924-slow", "p11924fix-slow", "master", "p11924", "p11924fix"),
+  version = c("Master", "#11924", "#11924 + patch", "Both PRs", "Both PRs + patch", rep(c("Master", "#11924", "#11924 + patch"), 2)),
+  peers = c(rep("10% silent peers", 5), rep("10% slow peers", 3), rep("All peers normal", 3)))
+patched <- patched[file.exists(paste0("results/", run, ".requests.json"))]
+patched[, version := factor(version, levels = c("Master", "#11924", "#11924 + patch", "Both PRs", "Both PRs + patch"))]
+patched[, peers := factor(peers, levels = peer.levels)]
+patch.colours <- c("Master" = "#F8766D", "#11924" = "#7CAE00", "#11924 + patch" = "#0B3D91", "Both PRs" = "#00BFC4", "Both PRs + patch" = "#E69F00")
+read.patched <- function(kind) {
+  merge(rbindlist(lapply(patched$run, function(r) data.table(run = r, read.csv(paste0("results/csv/", r, "-", kind, ".csv.gz"))))), patched, by = "run")
+}
+arrivals <- read.patched("arrivals")
+stopifnot(!anyNA(arrivals$seconds))
+save.png("patch-arrivals", ggplot(arrivals[!version %in% c("Both PRs", "Both PRs + patch")], aes(seconds, colour = version)) +
+  stat_ecdf(linewidth = 1, pad = FALSE) + facet_grid(peers ~ .) + log.seconds + coord_cartesian(xlim = c(0.5, 60)) +
+  scale_colour_manual(name = NULL, values = patch.colours) + scale_y_continuous(labels = function(x) paste0(100 * x, "%")) +
+  labs(title = "How quickly nodes receive a tx, with and without the patch",
+    subtitle = "Height of a line = share of deliveries finished by that time. Higher and further left is better.",
+    x = "Seconds since first public broadcast (log scale)", y = "Share of deliveries (one per tx and node)", caption = caption) + plot.theme, 1000)
+
+drops <- rbindlist(lapply(patched[peers != "All peers normal", run], function(r) {
+  n <- jsonlite::fromJSON(paste0("results/", r, ".json"))$events_whole_run$peers_dropped
+  data.table(run = r, drops = if (is.null(n)) 0 else n)
+}))
+drops <- merge(drops, patched, by = "run")
+save.png("patch-drops", ggplot(drops, aes(version, drops, fill = version)) +
+  geom_col(width = 0.6) + geom_text(aes(label = drops), vjust = -0.4, size = 5) +
+  facet_wrap(~peers, scales = "free_x") + scale_fill_manual(values = patch.colours) + scale_y_continuous(expand = expansion(mult = c(0, 0.1))) +
+  scale_x_discrete(labels = function(x) sub(" \\+ ", "\n+ ", x)) +
+  labs(title = "How often nodes dropped a peer for not answering",
+    subtitle = "Silent peers should be dropped. Slow peers are honest and should not be.",
+    x = "monerod version", y = "Peers dropped, whole run", caption = caption) + plot.theme + theme(legend.position = "none"), 550)
+
+# Txs are numbered by first broadcast, so equal groups of txs follow the course of the run
+stalled <- read.patched("requests")[peers == "10% silent peers"]
+stalled[, part := ceiling(6 * tx / max(tx)), by = run]
+stalled <- stalled[, .(percent = 100 * mean(seconds > 5)), by = .(version, part)]
+print(dcast(stalled, version ~ part, value.var = "percent"))
+save.png("patch-stalled", ggplot(stalled, aes(part, percent, colour = version)) +
+  geom_line(linewidth = 1) + geom_point(size = 2.5) + scale_colour_manual(name = NULL, values = patch.colours) +
+  scale_x_continuous(breaks = 1:6) + scale_y_continuous(limits = c(0, NA)) + guides(colour = guide_legend(nrow = 2)) +
+  labs(title = "Requests stuck for over 5 seconds as the run goes on, 10% silent peers",
+    subtitle = "Lower is better. A falling line means that silent peers are being dropped.",
+    x = "Part of the measured period (each is a sixth of the txs)", y = "Percent of requests", caption = caption) + plot.theme, 550)
+
+patch.table <- arrivals[, .(t95 = sort(seconds)[ceiling(0.95 * .N)]), by = .(peers, version, tx)][,
+  .(txs = .N, median = round(median(t95), 2), p95 = round(quantile(t95, 0.95), 2), over.10s = sum(t95 > 10),
+    percent.over.10s = round(100 * mean(t95 > 10), 1)), by = .(peers, version)][order(peers, version)]
+print(patch.table)
+fwrite(patch.table, "results/patch-comparison.csv")

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Write one monerosim scenario. Every arm has the same nodes, start times and seed; only the binaries differ.
 
-usage: gen.py ARM OUT [--nodes 125] [--seed 12345] [--bad 0.1] [--rate 0.3] [--window 30]
+usage: gen.py ARM OUT [--nodes 125] [--users 25] [--seed 12345] [--bad 0.1] [--rate 0.3] [--window 30]
 ARM is a daemon, optionally followed by a kind of bad peer: v1, v2, master, p11924, p11925, both, mixed (half v1,
 half v2); then -silent (some relays never answer requests), -late (some send an empty reply after 22-27 s) or
 -slow (some are honest but take 7-8 s to deliver a tx). p11924fix and bothfix add count-silent-peers.patch.
@@ -16,6 +16,7 @@ p = argparse.ArgumentParser()
 p.add_argument("arm")
 p.add_argument("out")
 p.add_argument("--nodes", type=int, default=125)
+p.add_argument("--users", type=int, help="nodes with a wallet that sends txs (default: a fifth of the nodes)")
 p.add_argument("--seed", type=int, default=12345)
 p.add_argument("--bad", type=float, default=0.1)
 p.add_argument("--rate", type=float, default=0.3, help="network-wide tx/s during the window")
@@ -26,7 +27,7 @@ good, _, badkind = a.arm.partition("-")
 if good not in ("v1", "v2", "master", "p11924", "p11925", "both", "p11924fix", "bothfix", "mixed") or badkind not in ("", "silent", "late", "slow") \
         or (badkind == "slow" and good not in ("master", "p11924", "both", "p11924fix")):
     p.error(f"unknown arm {a.arm}")
-users = a.nodes // 5
+users = a.users or a.nodes // 5
 interval = max(1, round(users / a.rate))
 relays = a.nodes - users
 r = [f"relay-{i:03d}" for i in range(1, relays + 1)]

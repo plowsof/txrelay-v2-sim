@@ -1,0 +1,12 @@
+peers,version,txs,median,p95,over.10s,percent.over.10s
+10% silent peers,Master,341,4.2,35.6,119,34.9
+10% silent peers,#11924,341,7.03,12,20,5.9
+10% silent peers,#11924 + patch,341,4.16,8.11,5,1.5
+10% silent peers,Both PRs,341,6.6,10,18,5.3
+10% silent peers,Both PRs + patch,340,4.82,7.88,0,0
+10% slow peers,Master,342,9.16,14.43,91,26.6
+10% slow peers,#11924,340,6.87,12.47,45,13.2
+10% slow peers,#11924 + patch,340,6.77,8.99,6,1.8
+All peers normal,Master,247,3.23,4.45,0,0
+All peers normal,#11924,247,3.24,4.34,0,0
+All peers normal,#11924 + patch,341,3.15,3.93,0,0

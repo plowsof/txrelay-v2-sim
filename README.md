@@ -11,8 +11,8 @@ It runs real `monerod` builds under [Shadow](https://shadow.github.io/) with
 
 ## Results
 
-Thirteen runs on 22-23 December 2026, each with 130 nodes and 6 seed nodes, 0.3 txs a second and the same random seed.
-In nine of them, 13 nodes misbehave:
+Seventeen runs on 22-24 December 2026, each with 130 nodes and 6 seed nodes, 0.3 txs a second and the same random seed.
+In twelve of them, 13 nodes misbehave:
 
 - **Stalling peers** announce txs but send an empty reply 22 to 27 s after each request.
 - **Silent peers** announce txs and never answer.
@@ -24,6 +24,7 @@ In short:
 
 - #11924 greatly cuts the number of txs that get stuck, with all three kinds of peer.
 - #11924 has two side effects: silent peers are rarely dropped any more, and slow peers cause some double downloads.
+- A [small patch](#proposed-patch-for-silent-peers) makes nodes drop silent peers again.
 - #11925 cuts the data spent on announcements by 41 to 44%, with no measurable slowdown.
 - With normal peers, neither PR is measurably faster or slower than master.
 - The PRs work together, and no tx was lost in any run.
@@ -72,10 +73,30 @@ three unit tests. When a backup delivers a tx, the node remembers the oldest req
 - a late answer changes nothing, so slow honest peers are not punished
 
 The backup after 5 s stays as it is. All 34 request manager tests pass with the patch. Without it, the new test for a silent
-peer fails. **It has not been run in a simulated network yet.**
+peer fails.
 
-It does not help against stalling peers, because their empty reply still counts as an answer, and it does not reduce double
-downloads.
+We then ran it in the same simulated network as before.
+
+![How often nodes dropped a peer for not answering](images/patch-drops.png)
+
+Silent peers are dropped again: 263 times instead of 28 with #11924, and 220 instead of 68 with both PRs. Slow peers, which
+are honest, are never dropped.
+
+![Requests stuck for over 5 seconds as the run goes on](images/patch-stalled.png)
+
+With the patch, fewer requests get stuck: about as few as on master from the middle of the run on.
+
+![How quickly nodes receive a tx, with and without the patch](images/patch-arrivals.png)
+
+With silent peers and #11924, the median time to 95% of nodes falls from 7.0 to 4.2 s, about the same as master, and the txs
+that take over 10 s fall from 5.9% to 1.5% (master: 34.9%). With both PRs they fall from 6.6 to 4.8 s and from 5.3% to none
+([numbers](results/patch-comparison.csv)). With normal peers the patch shows no slowdown.
+
+**Do not read too much into the slow peers panel.** The patch looks better there too, but it should change nothing for slow
+peers. That gap is probably chance, and it shows how much two runs can differ. More random seeds are needed.
+
+The patch does not help against stalling peers, because their empty reply still counts as an answer. It does not reduce
+double downloads either.
 
 ### Double downloads
 
@@ -100,12 +121,16 @@ When a slow peer takes more than 5 s, #11924 asks a second peer and the tx can a
 | Master, slow peers | 342 | 9.2 s | 14.4 s | 88.7% | 1.03 | 262 kB |
 | #11924, slow peers | 340 | 6.9 s | 12.5 s | 92.6% | 1.10 | 266 kB |
 | Both PRs, slow peers | 340 | 7.0 s | 12.7 s | 92.8% | 1.12 | 148 kB |
+| #11924 + patch, silent peers | 341 | 4.2 s | 8.1 s | 98.4% | 1.02 | 265 kB |
+| Both PRs + patch, silent peers | 340 | 4.8 s | 7.9 s | 99.6% | 1.03 | 158 kB |
+| #11924 + patch, slow peers | 340 | 6.8 s | 9.0 s | 99.0% | 1.09 | 266 kB |
 | Master | 247 | 3.2 s | 4.5 s | 100% | 1.02 | 246 kB |
 | #11924 | 247 | 3.2 s | 4.3 s | 100% | 1.02 | 247 kB |
 | #11925 | 247 | 3.3 s | 4.2 s | 100% | 1.03 | 140 kB |
 | Both PRs | 247 | 3.2 s | 4.5 s | 100% | 1.02 | 137 kB |
+| #11924 + patch | 341 | 3.1 s | 3.9 s | 100% | 1.02 | 268 kB |
 
-- With normal peers, every 95% interval for the change in the median includes zero
+- With normal peers, every 95% interval for the change in the median from master to a PR includes zero
   ([numbers](results/median-t95-differences.csv)).
 - Stalling peers were never dropped, in any run: their empty reply counts as an answer.
 
@@ -116,8 +141,10 @@ When a slow peer takes more than 5 s, #11924 asks a second peer and the tx can a
 - Shadow does not charge processor time, so slow code or lock contention does not show.
 - A bad peer was sometimes the first to broadcast a tx, which no version can fix quickly. This is chance, and it differs
   between runs: 41, 8 and 2 txs with stalling peers, and 0, 15 and 17 with silent peers (master, #11924, both PRs). Without
-  those txs the medians are 24.5, 6.5 and 6.8 s with stalling peers, and 4.4, 7.0 and 6.6 s with silent peers.
-- Not run yet: other seeds, larger networks, churn.
+  those txs the medians are 24.5, 6.5 and 6.8 s with stalling peers, and 4.4, 7.0 and 6.6 s with silent peers. Both
+  patch runs with silent peers had 5 such txs; without them the medians are 4.2 s (#11924) and 5.0 s (both PRs).
+- The patch run with normal peers was longer than the other normal runs, so it has more txs.
+- Next: other seeds and a 1,000-node network (their files are in `configs/`, without results yet). Not planned yet: churn.
 
 ## Run it again
 
@@ -144,7 +171,7 @@ To test another version, add a `build` line in `box2-build.sh` and its name in `
 
 | | |
 |---|---|
-| `gen.py`, `configs/` | write a scenario; the 20 written ones |
+| `gen.py`, `configs/` | write a scenario; the written ones |
 | `box1-kernel.sh`, `box2-build.sh`, `box3-run.sh` | prepare, build, run |
 | `analyze.py` | spread, copies and bytes |
 | `requests.py` | how each tx request ended |

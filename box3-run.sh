@@ -5,7 +5,9 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$HOME/results"
 cd "$HOME/monerosim"
 one() {
-  MONEROSIM_SKIP_MONERO_CHECK=1 ./run_sim.sh --config "$HERE/configs/$1-125.yaml" --ksm --no-monitor \
+  local config=$HERE/configs/$1.yaml
+  [ -f "$config" ] || config=$HERE/configs/$1-125.yaml
+  MONEROSIM_SKIP_MONERO_CHECK=1 ./run_sim.sh --config "$config" --ksm --no-monitor \
     --run-dir-file "$HOME/results/$1.dir" > "$HOME/results/$1.log" 2>&1
   echo "$1 exit $?"
   python3 "$HERE/analyze.py" --settle "${SETTLE:-600}" "$(cat "$HOME/results/$1.dir")" > "$HOME/results/$1.json"
