@@ -29,8 +29,8 @@ def one(path):
     return path.parent.name.removeprefix("monero-"), seen, sent, reachable
 
 def guess(spies, stem, ann):
-    """stem and ann: [(time, node, peer)] for one tx. Peers that are spies themselves are no candidates."""
-    first = lambda rows: min(((t, p) for t, n, p in rows if n in spies and p not in spies), default=(None, None))[1]
+    """stem and ann: [(time, node, peer)] for one tx, oldest first. Peers that are spies themselves are no candidates."""
+    first = lambda rows: next((p for _, n, p in rows if n in spies and p not in spies), None)
     handed, announced = first(stem), first(ann)
     return handed, announced, handed or announced
 
@@ -55,10 +55,10 @@ def measure(run, from_hour, settle, draws):
         for h, t in sent.items(): senders[h] = (n, t)
     if not got["stem"]: raise SystemExit("no quiet phase in the logs: was monerod built with stem-log.patch?")
     end = max(t for _, t in senders.values()) - settle
-    txs = [(n, t, got["stem"][h], got["ann"][h]) for h, (n, t) in senders.items() if from_hour * 3600 <= t <= end and h in got["ann"]]
+    txs = [(n, t, sorted(got["stem"][h]), sorted(got["ann"][h])) for h, (n, t) in senders.items() if from_hour * 3600 <= t <= end and h in got["ann"]]
     hops = [len({n for _, n, _ in s}) for _, _, s, _ in txs]
     wait = lambda rows: {"median": round(pct(rows, .5), 1), "p95": round(pct(rows, .95), 1)} if rows else None
-    public = [(min(a)[0] - t, any(n in blocking for _, n, _ in s)) for _, t, s, a in txs]
+    public = [(a[0][0] - t, any(n in blocking for _, n, _ in s)) for _, t, s, a in txs]
     out = {"run": run.name, "txs": len(txs), "senders": len({t[0] for t in txs}), "nodes_accepting_connections": len(open_nodes),
            "quiet_phase_nodes_mean": round(st.mean(hops), 2), "seconds_until_announced": wait([w for w, _ in public])}
     if blocking:

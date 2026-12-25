@@ -32,8 +32,8 @@ the 30 s timeout. They are honest, so they should stay connected.
 
 ![How often nodes dropped a peer that sometimes times out](images/latest-timeout-drops.png)
 
-In the 2 hour runs, every dropped peer was one of the unreliable ones: no reliable peer was cut off. Most drops hit the same two
-peers, the only unreliable ones that accept incoming connections and so have many: 60 of the 65 on master, 82 of the 99 with
+In all these runs, every dropped peer was one of the unreliable ones: no reliable peer was cut off. At 50%, most drops hit the same
+two peers, the only unreliable ones that accept incoming connections and so have many: 60 of the 65 on master, 82 of the 99 with
 #11924. A peer is dropped when it misses more than 70% of at least five requests. That rule is the same in both versions, but
 with #11924 these peers got about 20% more requests. The gap between 65 and 99 may also be partly chance.
 
