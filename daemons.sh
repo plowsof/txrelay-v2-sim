@@ -16,13 +16,13 @@ git fetch -q origin "$P11924" "$P11924NEW" "$P11925"
 INL=src/cryptonote_protocol/cryptonote_protocol_handler.inl
 # One build directory for all, so later builds recompile only what changed.
 # ONLY="v1 late" builds just those. v1 is always needed: it gives the wallet.
-build() { # name, commit, bad-peer mode (0 = none, 1 = silent, 2 = late, slow, miss20, miss50, or stem or spy: see stem-log.patch), extra commit whose diff from master is added, extra patch files
+build() { # name, commit, bad-peer mode (0 = none, 1 = silent, 2 = late, slow, miss20, miss50, or stem or spy: see stem-log.patch), extra commit whose diff from master is added, extra patch files (FILE:PATH leaves out the changes to PATH)
   [ -z "${ONLY:-}" ] || [[ " $ONLY " == *" $1 "* ]] || return 0
   BUILT="${BUILT:-} $BIN/monerod-$1"
   git checkout -qf "$2"
   git submodule update -q --init --recursive --force
   [ -z "${4:-}" ] || git diff "$MASTER" "$4" | git apply
-  for p in ${5:-}; do git apply "$HERE/$p"; done
+  for p in ${5:-}; do git apply --exclude="${p#*:}" "$HERE/${p%%:*}"; done
   # The merge commit and older do not take the request logging patch.
   case $1 in v1|v2) ;; *) git apply "$HERE/instrument.patch" "$HERE/fake-pow.patch" ;; esac
   if [[ "$3" =~ ^(slow|miss([0-9]+))$ ]]; then
@@ -64,6 +64,8 @@ build p9295 "$MASTER" 0 "" pr-9295.patch
 build stemmaster "$MASTER" stem
 build stemp9295 "$MASTER" stem "" pr-9295.patch
 build stemp9295exp "$MASTER" stem "" "pr-9295.patch pr-9295-exponential.patch"
+build stemp9295embargo "$MASTER" stem "" "pr-9295.patch pr-9295-exponential.patch:src/cryptonote_protocol/levin_notify.cpp"
+build stemp9295fluff "$MASTER" stem "" "pr-9295.patch pr-9295-exponential.patch:src/cryptonote_core/tx_pool.cpp"
 build spy "$MASTER" spy
 for m in miss20 miss50; do
   build ${m}master "$MASTER" $m

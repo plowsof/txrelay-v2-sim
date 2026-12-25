@@ -7,7 +7,8 @@ half v2); then -silent (some relays never answer requests), -late (some send an 
 -slow (some are honest but take 7-8 s to deliver a tx), -miss20 or -miss50 (slow, and that share of their replies comes
 after 35 s, past the 30 s timeout). p11924fix and bothfix add count-silent-peers.patch; p11924new is the PR at 82307fff8,
 p9295 is master with #9295.
-stemmaster, stemp9295 and stemp9295exp (#9295 with pr-9295-exponential.patch) log the quiet phase of Dandelion++, for privacy.py. With -spy, some relays that accept incoming
+stemmaster and stemp9295 log the quiet phase of Dandelion++, for privacy.py. stemp9295exp adds pr-9295-exponential.patch,
+stemp9295embargo and stemp9295fluff only its embargo or its fluff timers. With -spy, some relays that accept incoming
 connections swallow the txs they get in that phase; the others then depend on their timers.
 Example: p11924-late. The bad daemons are always built from master, so only the honest nodes' code differs.
 Slow relays run the same version as the other nodes.
@@ -32,7 +33,7 @@ p.add_argument("--fake-pow", action="store_true", help="no RandomX (fake-pow.pat
 p.add_argument("--fast-start", action="store_true", help="start relays 20 at a time, without RPC encryption (never for wallet nodes: their wallets would stall)")
 a = p.parse_args()
 good, _, badkind = a.arm.partition("-")
-if good not in ("v1", "v2", "master", "p11924", "p11925", "both", "p11924fix", "bothfix", "p11924new", "p9295", "stemmaster", "stemp9295", "stemp9295exp", "mixed") \
+if good not in ("v1", "v2", "master", "p11924", "p11925", "both", "p11924fix", "bothfix", "p11924new", "p9295", "stemmaster", "stemp9295", "stemp9295exp", "stemp9295embargo", "stemp9295fluff", "mixed") \
         or badkind not in ("", "silent", "late", "slow", "miss20", "miss50", "spy") \
         or (badkind == "spy") > good.startswith("stem") \
         or (badkind == "slow" and good not in ("master", "p11924", "both", "p11924fix", "p11924new")) \

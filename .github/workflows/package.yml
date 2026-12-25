@@ -33,7 +33,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {group: master, only: v1 v2 master silent late slowmaster miss20master miss50master p9295 stemmaster stemp9295 stemp9295exp spy}
+          - {group: master, only: v1 v2 master silent late slowmaster miss20master miss50master p9295 stemmaster stemp9295 stemp9295exp stemp9295embargo stemp9295fluff spy}
           - {group: p11924, only: p11924 slowp11924 p11924fix slowp11924fix p11924new slowp11924new miss20p11924new miss50p11924new}
           - {group: p11925, only: p11925 both slowboth bothfix}
     steps:

@@ -2,7 +2,7 @@ diff --git a/src/crypto/duration.h b/src/crypto/duration.h
 index 157be4c..43741b8 100644
 --- a/src/crypto/duration.h
 +++ b/src/crypto/duration.h
-@@ -69,29 +69,27 @@ namespace crypto
+@@ -69,29 +69,28 @@ namespace crypto
    using random_poisson_subseconds =
      random_poisson_duration<std::chrono::duration<std::chrono::milliseconds::rep, std::ratio<1, 4>>>;
  
@@ -32,7 +32,7 @@ index 157be4c..43741b8 100644
      std::exponential_distribution<double> dist;
    };
  
--  using random_exponential_seconds = random_exponential_duration<std::chrono::seconds>;
+   using random_exponential_seconds = random_exponential_duration<std::chrono::seconds>;
 +  using random_exponential_subseconds = random_exponential_duration<std::chrono::milliseconds>;
  }
  
