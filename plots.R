@@ -363,6 +363,48 @@ dandelion[, panel := factor(paste0(kind, ", ", sub("136 nodes, ", "", size)))]
 save.png("dandelion-speed", ggplot(dandelion, aes(seconds, colour = version)) +
   stat_ecdf(linewidth = 1, pad = FALSE) + facet_grid(panel ~ .) + log.seconds + coord_cartesian(xlim = c(0.5, 100)) +
   scale_colour_manual(name = NULL, values = c("Master" = "#F8766D", "Master + #9295" = "#0072B2")) + scale_y_continuous(labels = function(x) paste0(100 * x, "%")) +
-  labs(title = "#9295 (Dandelion++ changes): speed only, privacy not tested",
+  labs(title = "#9295 (Dandelion++ changes): speed",
     subtitle = "Height of a line = share of deliveries finished by that time. 136 nodes.",
     x = "Seconds since first public broadcast (log scale)", y = "Share of deliveries (one per tx and node)", caption = date.caption) + plot.theme, 1000)
+
+# 25 December 2026: privacy test of #9295. One dot = one simulated network, a line = mean. first-announced.py and privacy.py made the numbers.
+stem.names <- c("stemmaster" = "Master", "stemp9295" = "#9295", "stemp9295embargo" = "#9295 + embargo timer change",
+  "stemp9295fluff" = "#9295 + fluff timer change", "stemp9295exp" = "#9295 + both changes")
+stem.colours <- setNames(c("#F8766D", "#0072B2", "#009E73", "#E69F00", "#7B3294"), stem.names)
+split.run <- function(x) x[, `:=`(version = factor(stem.names[sub("-.*", "", run)], levels = stem.names), blocking = grepl("-spy-", run),
+  network = as.integer(sub(".*seed(\\d+)-.*", "\\1", run)))]
+scores <- split.run(fread("results/privacy-scores.csv"))
+scores[, right := ifelse(spies == "blocking", announced_right, combined_right)] # both chosen before the runs
+scores[, spies := factor(spies, levels = c("quiet 5%", "quiet 10%", "quiet 20%", "quiet 33%", "blocking"),
+  labels = c("5% listen", "10% listen", "20% listen", "33% listen", "10% listen\nand swallow txs"))]
+privacy.caption <- "1,000 nodes, 25 December 2026. github.com/plowsof/txrelay-v2-sim"
+mean.line <- stat_summary(fun = mean, geom = "crossbar", width = 0.6, linewidth = 0.4, position = position_dodge(0.7), show.legend = FALSE)
+percent <- scale_y_continuous(labels = function(x) paste0(x, "%"), limits = c(0, NA))
+save.png("privacy-sender-named", ggplot(scores[version %in% c("Master", "#9295")], aes(spies, right, colour = version)) +
+  geom_point(position = position_jitterdodge(jitter.width = 0.15, dodge.width = 0.7, seed = 1), size = 2.5, alpha = 0.7) + mean.line +
+  scale_colour_manual(name = NULL, values = stem.colours) + percent +
+  labs(title = "How often spies name the right sender",
+    subtitle = "Lower is better. One dot = one of 8 simulated networks, line = their mean.",
+    x = "Share of the nodes accepting connections that are spies", y = "Txs where the spies name the right sender", caption = privacy.caption) + plot.theme, 650)
+
+privacy.txs <- split.run(data.table(read.csv("results/csv/privacy-txs.csv.gz")))
+save.png("privacy-swallowed-wait", ggplot(privacy.txs[swallowed == 1 & version %in% c("Master", "#9295")], aes(first_announced_s, colour = version)) +
+  stat_ecdf(linewidth = 1, pad = FALSE) + scale_colour_manual(name = NULL, values = stem.colours) +
+  scale_x_continuous(breaks = seq(0, 180, 20)) + scale_y_continuous(labels = function(x) paste0(100 * x, "%")) +
+  labs(title = "How long a swallowed tx waits before it becomes public",
+    subtitle = "Only txs that a spy swallowed. Height of a line = share already public by that time. Higher and further left is better.",
+    x = "Seconds since the wallet sent it", y = "Share of swallowed txs", caption = paste("8 networks per version.", privacy.caption)) + plot.theme, 600)
+
+per.run <- privacy.txs[network <= 3, .(blocking = blocking[1], timer = 100 * mean(why == "timer"), typical = median(most_nodes_s, na.rm = TRUE),
+  minute = 100 * mean(first_announced_s > 60)), by = .(run, version, network)]
+timer.changes <- rbind(per.run[blocking == FALSE, .(version, panel = "No spies: seconds until 95% of\nnodes have a typical tx", value = typical)],
+  per.run[blocking == FALSE, .(version, panel = "No spies: % of txs that a timer\nmade public too early", value = timer)],
+  per.run[blocking == TRUE, .(version, panel = "Swallowing spies: % of all txs not\npublic after 60 s", value = minute)],
+  scores[network <= 3 & blocking == TRUE, .(version, panel = "Swallowing spies: % of senders\nnamed right", value = right)])
+timer.changes[, panel := factor(panel, levels = unique(panel))]
+save.png("privacy-timer-changes", ggplot(timer.changes, aes(version, value, colour = version)) + mean.line +
+  geom_point(position = position_jitter(width = 0.12, height = 0, seed = 1), size = 3, alpha = 0.7) + facet_wrap(~panel, scales = "free_y") +
+  scale_colour_manual(name = NULL, values = stem.colours) + scale_y_continuous(limits = c(0, NA)) + guides(colour = guide_legend(nrow = 3)) +
+  labs(title = "The two timer changes suggested for #9295",
+    subtitle = "Lower is better everywhere. One dot = one of 3 simulated networks, line = their mean.\nThe fluff timer change alone was not run with swallowing spies.",
+    x = NULL, y = NULL, caption = privacy.caption) + plot.theme + theme(axis.text.x = element_blank(), axis.ticks.x = element_blank()), 850)

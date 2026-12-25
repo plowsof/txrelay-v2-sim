@@ -6,6 +6,8 @@ and two follow-up PRs:
 - [#11924](https://github.com/monero-project/monero/pull/11924) asks another peer when the first one does not deliver a tx within a few seconds
 - [#11925](https://github.com/monero-project/monero/pull/11925) does not announce a tx to a peer that already announced it
 
+It also tests [#9295](#9295-dandelion), which changes Dandelion++.
+
 It runs real `monerod` builds under [Shadow](https://shadow.github.io/) with
 [monerosim](https://github.com/Fountain5405/monerosim), at a fixed commit plus one small patch.
 
@@ -59,18 +61,72 @@ One run per version and test, so small differences are chance. The 1,000-node ru
 ([`fake-pow.patch`](fake-pow.patch)) and started nodes in groups, to save memory. The older 1,000-node runs did not. A 136-node
 run with these changes gave similar speeds (3.9 s against 4.1 s for a typical tx). All numbers: [latest-comparison.csv](results/latest-comparison.csv).
 
-## Side test: #9295 (Dandelion++)
+## #9295 (Dandelion++)
 
-**This is not a full test of [#9295](https://github.com/monero-project/monero/pull/9295).** That PR changes how long a tx stays
-in its private first phase, to make the sender harder to find. We only measured speed, not privacy.
+[#9295](https://github.com/monero-project/monero/pull/9295) changes how long a tx stays in its quiet first phase, where nodes
+pass it along one at a time to hide the sender. We compared it with master on 8 simulated networks of 1,000 nodes, in two ways:
+
+- **Listening spies:** nobody misbehaves, and afterwards we pick random nodes and count how often they could name the sender.
+- **Swallowing spies:** 10% of the nodes that accept connections also throw away every tx they get in the quiet phase. A timer
+  on an earlier node then has to make the tx public.
+
+### Results
+
+- **Spies name the sender about as often.** #9295 did not make the sender harder to find in this test. With 5% or 10% of nodes
+  listening it was slightly worse, by 0.6 points. With more spies, or swallowing ones, the difference could be chance.
+- **More txs are swallowed,** because the quiet phase is longer: 42.5%, against 33.0% on master.
+- **A swallowed tx is usually public much sooner, but the worst cases take longer.** Half are public after about 10 s, against
+  35 s on master. But 3.1% of all txs took over 60 s, against almost none on master, and the slowest took 3 minutes.
+- **Timers often end the quiet phase too early.** Without spies this happened to 13.3% of txs, and never on master.
+- **Speed without spies is about the same:** 95% of nodes have a typical tx after 5.1 s, against 4.9 s.
+
+![How often spies name the right sender](images/privacy-sender-named.png)
+
+| Right sender named | Master | #9295 | Difference in points (95% interval) |
+|---|---|---|---|
+| 5% listen | 4.6% | 5.2% | +0.6 (+0.4 to +0.7) |
+| 10% listen | 9.5% | 10.1% | +0.6 (+0.2 to +1.0) |
+| 20% listen | 18.5% | 19.2% | +0.7 (0.0 to +1.4) |
+| 33% listen | 30.4% | 31.2% | +0.8 (-0.4 to +2.0) |
+| 10% listen and swallow txs | 8.7% | 10.3% | +1.5 (-0.6 to +3.7) |
+
+Spies mostly win when the first node the sender passes the tx to is a spy. Timers hardly change that.
+
+![How long a swallowed tx waits before it becomes public](images/privacy-swallowed-wait.png)
+
+### Two suggested timer changes
+
+Two changes were suggested in the discussion of #9295: an embargo timer that is truly exponential and not rounded to whole
+seconds, and exponential fluff timers. [Our patch](pr-9295-exponential.patch) does both. We also tested each one alone, on the
+first 3 networks.
+
+![The two timer changes](images/privacy-timer-changes.png)
+
+- **The fluff timer change makes txs spread faster.** 95% of nodes have a typical tx after 4.3 s, against 5.1 s with #9295 as it
+  is. This was clear in all 3 networks.
+- **The embargo timer change may cut early timers,** to 9.6% of txs from 12.8%. With both changes it was 11.8%. Three networks are
+  too few to be sure.
+- **Swallowed txs still wait too long sometimes.** With both changes 2.5% of all txs took over 60 s, against 3.1%.
+- **With swallowing spies the sender was named less often** with both changes: 7.2%, against 12.3%. This could be chance.
+- **With listening spies neither change made a clear difference.**
+
+### Limits of this test
+
+- The spies use simple rules and look at one tx at a time. Better spies would name more senders.
+- Only nodes that accept incoming connections can be spies. In each network 50 wallets send all txs, and a node keeps the same
+  route for about 10 minutes, so txs from one sender are not independent. The intervals therefore compare whole networks.
+- The 33% level was added after we had seen the first two networks. The other levels and the scoring were fixed before.
+- Many differences were compared, so one that is only just outside chance means little.
+- Without #11924 or #11925, with proof of work off, and only in simulation.
+
+Numbers: [privacy-scores.csv](results/privacy-scores.csv) per run, [privacy-txs.csv.gz](results/csv/privacy-txs.csv.gz) per tx.
+
+### Earlier speed test
 
 ![Speed with #9295](images/dandelion-speed.png)
 
-- With normal peers the speed was the same: 95% of nodes had a typical tx after 3.2 s, against 3.3 s on master.
-- With silent peers, 27 to 33% of txs took over 10 s, against 26% on master. One run per network, so this is no clear effect.
-
-A privacy test is ready but has not been run yet: `privacy.py` lets some nodes spy together and counts how often they name the
-right sender.
+On 136 nodes with normal peers, 95% of nodes had a typical tx after 3.2 s, against 3.3 s on master. With silent peers, 27 to 33%
+of txs took over 10 s, against 26% on master. That is one run per network, so no clear effect.
 
 ## Results for the first version of #11924
 
@@ -270,7 +326,6 @@ When a slow peer takes more than 5 s, #11924 asks a second peer and the tx can a
   those txs the medians are 24.5, 6.5 and 6.8 s with stalling peers, and 4.4, 7.0 and 6.6 s with silent peers. Both
   patch runs with silent peers had 5 such txs; without them the medians are 4.2 s (#11924) and 5.0 s (both PRs).
 - The patch run with normal peers was longer than the other normal runs, so it has more txs.
-- #9295 was only tested for speed.
 - Not tested: churn, a much busier network, and more seeds for the other peers.
 
 ## Run it again
@@ -325,14 +380,15 @@ To test another version, add a `build` line in `daemons.sh` and its name in `gen
 | `requests.py` | how each tx request ended |
 | `plots.R`, `images/` | the plots, made with R from `results/csv/` |
 | `noise.py` | whether the difference between two runs is more than chance |
-| `privacy.py` | how often spies name the right sender; not run yet |
+| `privacy.py` | how often spies name the right sender |
+| `first-announced.py` | when each tx became public, and why |
 | `source.py` | splits txs by an honest or bad first broadcaster |
 | `withhold.patch` | makes the stalling (`late`) and silent peers (simulation only) |
 | `slow.patch` | makes the slow peers (simulation only) |
 | `count-silent-peers.patch` | proposed change to #11924, see above |
 | `stem-log.patch` | logs the private phase of a tx, and makes the spies (simulation only) |
 | `pr-9295.patch` | the changes of #9295, for master |
-| `pr-9295-exponential.patch` | goes on top of it: embargo timers that are not rounded to whole seconds, and exponential fluff timers. Both were suggested for #9295; not tested yet |
+| `pr-9295-exponential.patch` | goes on top of it: embargo timers that are not rounded to whole seconds, and exponential fluff timers. Both were suggested for #9295 |
 | `fake-pow.patch` | turns off proof of work (simulation only) |
 | `instrument.patch` | adds request log lines (simulation only) |
 | `monerosim-stop-mining.patch` | lets miners stop at a set time, or keep a fixed pace |
