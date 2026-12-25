@@ -389,6 +389,7 @@ To test another version, add a `build` line in `daemons.sh` and its name in `gen
 | `stem-log.patch` | logs the private phase of a tx, and makes the spies (simulation only) |
 | `pr-9295.patch` | the changes of #9295, for master |
 | `pr-9295-exponential.patch` | goes on top of it: embargo timers that are not rounded to whole seconds, and exponential fluff timers. Both were suggested for #9295 |
+| `pr-9295-short-embargo.patch` | goes on top of both: embargo timers of at least 5 s plus 20 s on average. Our own idea; being tested |
 | `fake-pow.patch` | turns off proof of work (simulation only) |
 | `instrument.patch` | adds request log lines (simulation only) |
 | `monerosim-stop-mining.patch` | lets miners stop at a set time, or keep a fixed pace |

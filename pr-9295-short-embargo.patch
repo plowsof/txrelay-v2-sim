@@ -1,0 +1,36 @@
+diff --git a/src/cryptonote_config.h b/src/cryptonote_config.h
+index 0ea0fb5..476f8a7 100644
+--- a/src/cryptonote_config.h
++++ b/src/cryptonote_config.h
+@@ -110,7 +110,8 @@ static_assert(CURRENCY_PROTOCOL_MAX_OBJECT_REQUEST_COUNT >= BLOCKS_SYNCHRONIZING
+ #define CRYPTONOTE_DANDELIONPP_MIN_EPOCH         10 // minutes
+ #define CRYPTONOTE_DANDELIONPP_EPOCH_RANGE       30 // seconds
+ #define CRYPTONOTE_DANDELIONPP_FLUSH_AVERAGE      5 // seconds average for poisson distributed fluff flush
+-#define CRYPTONOTE_DANDELIONPP_EMBARGO_RATE      double(1)/double(46.5) // seconds (see tx_pool.cpp for more info)
++#define CRYPTONOTE_DANDELIONPP_EMBARGO_MIN      5 // seconds, long enough for the stem phase to end
++#define CRYPTONOTE_DANDELIONPP_EMBARGO_RATE      double(1)/double(20) // per second, for the random part after the minimum
+ #define CRYPTONOTE_DANDELIONPP_EMBARGO_MAX      180 // seconds
+ 
+ // see src/cryptonote_protocol/levin_notify.cpp
+diff --git a/src/cryptonote_core/tx_pool.cpp b/src/cryptonote_core/tx_pool.cpp
+index d0d31d3..7f763e8 100644
+--- a/src/cryptonote_core/tx_pool.cpp
++++ b/src/cryptonote_core/tx_pool.cpp
+@@ -352,7 +352,7 @@ namespace cryptonote
+           if (tx_relay == relay_method::forward || tx_relay == relay_method::stem)
+           {
+             const std::chrono::milliseconds delay = tx_relay == relay_method::forward ? crypto::random_poisson_seconds{forward_delay_average}() :
+-              std::min<std::chrono::milliseconds>(std::chrono::seconds{CRYPTONOTE_DANDELIONPP_EMBARGO_MAX}, crypto::random_exponential_subseconds{CRYPTONOTE_DANDELIONPP_EMBARGO_RATE}());
++              std::min<std::chrono::milliseconds>(std::chrono::seconds{CRYPTONOTE_DANDELIONPP_EMBARGO_MAX}, std::chrono::seconds{CRYPTONOTE_DANDELIONPP_EMBARGO_MIN} + crypto::random_exponential_subseconds{CRYPTONOTE_DANDELIONPP_EMBARGO_RATE}());
+             last_relayed_time = clock::to_time_t(clock::now() + delay);
+             set_if_less(m_next_check, time_t(last_relayed_time));
+           }
+@@ -1068,7 +1068,7 @@ namespace cryptonote
+             // checks it once per second.
+             meta.last_relayed_time =
+               std::chrono::system_clock::to_time_t(
+-                now + std::min<std::chrono::milliseconds>(std::chrono::seconds{CRYPTONOTE_DANDELIONPP_EMBARGO_MAX}, embargo_duration())
++                now + std::min<std::chrono::milliseconds>(std::chrono::seconds{CRYPTONOTE_DANDELIONPP_EMBARGO_MAX}, std::chrono::seconds{CRYPTONOTE_DANDELIONPP_EMBARGO_MIN} + embargo_duration())
+               );
+           }
+ 

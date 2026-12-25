@@ -66,6 +66,7 @@ build stemp9295 "$MASTER" stem "" pr-9295.patch
 build stemp9295exp "$MASTER" stem "" "pr-9295.patch pr-9295-exponential.patch"
 build stemp9295embargo "$MASTER" stem "" "pr-9295.patch pr-9295-exponential.patch:src/cryptonote_protocol/levin_notify.cpp"
 build stemp9295fluff "$MASTER" stem "" "pr-9295.patch pr-9295-exponential.patch:src/cryptonote_core/tx_pool.cpp"
+build stemp9295short "$MASTER" stem "" "pr-9295.patch pr-9295-exponential.patch pr-9295-short-embargo.patch"
 build spy "$MASTER" spy
 for m in miss20 miss50; do
   build ${m}master "$MASTER" $m
