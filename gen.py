@@ -4,7 +4,9 @@
 usage: gen.py ARM OUT [--nodes 125] [--users 25] [--seed 12345] [--bad 0.1] [--rate 0.3] [--window 30]
 ARM is a daemon, optionally followed by a kind of bad peer: v1, v2, master, p11924, p11925, both, mixed (half v1,
 half v2); then -silent (some relays never answer requests), -late (some send an empty reply after 22-27 s) or
--slow (some are honest but take 7-8 s to deliver a tx). p11924fix and bothfix add count-silent-peers.patch.
+-slow (some are honest but take 7-8 s to deliver a tx), -miss20 or -miss50 (slow, and that share of their replies comes
+after 35 s, past the 30 s timeout). p11924fix and bothfix add count-silent-peers.patch; p11924new is the PR at 82307fff8,
+p9295 is master with #9295.
 Example: p11924-late. The bad daemons are always built from master, so only the honest nodes' code differs.
 Slow relays run the same version as the other nodes.
 """
@@ -24,10 +26,14 @@ p.add_argument("--window", type=int, default=30, help="minutes measured, from 5h
 p.add_argument("--short", action="store_true", help="for a ready-made chain (make-chain.py): no mining, txs from minute 15")
 p.add_argument("--blocks", action="store_true", help="with --short: a block about every 2 minutes, for long windows")
 p.add_argument("--reachable", type=float, default=0.15, help="share of users and relays that accept inbound")
+p.add_argument("--fake-pow", action="store_true", help="no RandomX (fake-pow.patch): less memory; only when no block needs real proof of work")
+p.add_argument("--fast-start", action="store_true", help="start relays 20 at a time, without RPC encryption (never for wallet nodes: their wallets would stall)")
 a = p.parse_args()
 good, _, badkind = a.arm.partition("-")
-if good not in ("v1", "v2", "master", "p11924", "p11925", "both", "p11924fix", "bothfix", "mixed") or badkind not in ("", "silent", "late", "slow") \
-        or (badkind == "slow" and good not in ("master", "p11924", "both", "p11924fix")):
+if good not in ("v1", "v2", "master", "p11924", "p11925", "both", "p11924fix", "bothfix", "p11924new", "p9295", "mixed") \
+        or badkind not in ("", "silent", "late", "slow", "miss20", "miss50") \
+        or (badkind == "slow" and good not in ("master", "p11924", "both", "p11924fix", "p11924new")) \
+        or (badkind.startswith("miss") and good not in ("master", "p11924new")):
     p.error(f"unknown arm {a.arm}")
 users = a.users or a.nodes // 5
 interval = max(1, round(users / a.rate))
@@ -39,7 +45,7 @@ binary = {n: "monerod-v2" if good == "mixed" else f"monerod-{good}" for n in nod
 if good == "mixed":
     binary.update({n: "monerod-v1" for n in rng.sample(nodes, len(nodes) // 2)})
 if badkind:
-    odd = f"monerod-slow{good}" if badkind == "slow" else f"monerod-{badkind}"
+    odd = f"monerod-{badkind}{good}" if badkind.startswith(("slow", "miss")) else f"monerod-{badkind}"
     binary.update({n: odd for n in rng.sample(r, round(a.bad * len(nodes)))})
 begin = 900 if a.short else 18000  # when wallets start sending
 stagger = min(10, 300 / max(1, relays))  # short: every node is up within 6 minutes
@@ -67,6 +73,14 @@ for i in range(6):
 if not a.short:
     agents["miner-distributor"] = {"script": "agents.miner_distributor", "wait_time": 4200, "md_n_recipients": 3, "md_out_per_tx": 5,
                                "md_output_amount": 0.5, "attributes": {"md_funding_cycle_interval": "60"}}
+if a.fake_pow:
+    for d in agents.values():
+        if "daemon" in d:
+            d["daemon_env"] = {"SIM_FAKE_POW": "1"}
+if a.fast_start:
+    starts = [agents[n]["start_time"] for n in r]
+    for i, n in enumerate(r):
+        agents[n].update(start_time=starts[i // 20 * 20], daemon_options={"rpc-ssl": "disabled"})
 agents["simulation-monitor"] = {"script": "agents.simulation_monitor", "poll_interval": 300}
 cfg = {"general": {"stop_time": f"{begin // 60 + a.window + (3 if a.short else 10)}m", "simulation_seed": a.seed, "bootstrap_end_time": "10m" if a.short else "4h",
         "enable_dns_server": True, "shadow_log_level": "warning", "progress": True, "runahead": "100ms",
@@ -81,5 +95,5 @@ if a.blocks:
     cfg["general"]["daemon_defaults"]["fixed-difficulty"] = 1
 with open(a.out, "w") as f:
     yaml.safe_dump(cfg, f, sort_keys=False, width=1000)
-bad = sum(b.startswith(("monerod-silent", "monerod-late", "monerod-slow")) for b in binary.values())
+bad = sum(b.startswith(("monerod-silent", "monerod-late", "monerod-slow", "monerod-miss")) for b in binary.values())
 print(f"{a.out}: {len(nodes)} nodes, {users} users, {sum(b == 'monerod-v1' for b in binary.values())} v1, {bad} bad or slow")

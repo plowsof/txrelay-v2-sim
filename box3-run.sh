@@ -6,7 +6,7 @@ mkdir -p "$HOME/results"
 cd "$HOME/monerosim"
 one() {
   local config=$HERE/configs/$1.yaml
-  [ -f "$config" ] || config=$HERE/configs/$1-125.yaml
+  [ -f "$config" ] || "$HERE/config.sh" "$1" > /dev/null || return 1
   MONEROSIM_SKIP_MONERO_CHECK=1 ./run_sim.sh --config "$config" --ksm --no-monitor \
     --run-dir-file "$HOME/results/$1.dir" > "$HOME/results/$1.log" 2>&1
   echo "$1 exit $?"

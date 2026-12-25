@@ -1,0 +1,32 @@
+diff --git a/src/crypto/rx-slow-hash.c b/src/crypto/rx-slow-hash.c
+index f04ae553a..5413de9a7 100644
+--- a/src/crypto/rx-slow-hash.c
++++ b/src/crypto/rx-slow-hash.c
+@@ -385,7 +385,16 @@ static CTHR_THREAD_RTYPE rx_set_main_seedhash_thread(void *arg) {
+   CTHR_THREAD_RETURN;
+ }
+ 
++// Simulation only: SIM_FAKE_POW replaces RandomX with a cheap hash, so its 256 MB cache is never built.
++// Every node of a network must use it, and only with a fixed difficulty of 1.
++static int sim_fake_pow(void) {
++  static int on = -1;
++  if (on < 0) on = getenv("SIM_FAKE_POW") != NULL;
++  return on;
++}
++
+ void rx_set_main_seedhash(const char *seedhash, size_t max_dataset_init_threads) {
++  if (sim_fake_pow()) return;
+   // Early out if seedhash didn't change
+   if (is_main(seedhash)) {
+     return;
+@@ -406,6 +415,10 @@ void rx_set_main_seedhash(const char *seedhash, size_t max_dataset_init_threads)
+ }
+ 
+ void rx_slow_hash(const char *seedhash, const void *data, size_t length, char *result_hash) {
++  if (sim_fake_pow()) {
++    cn_fast_hash(data, length, result_hash);
++    return;
++  }
+   const randomx_flags flags = enabled_flags() & ~disabled_flags();
+   int success = 0;
+ 

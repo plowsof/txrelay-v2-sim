@@ -212,12 +212,12 @@ used 23 threads and 49 to 64 GB of memory. Setup takes about 45 minutes and each
 ```
 ./box1-kernel.sh                      # newer kernel for memory merging, then reboots
 ./box2-build.sh                       # monerosim and the monerod versions; ends with BUILD_OK
-./box3-run.sh master-late p11924-late # any names from configs/, two at a time; results in ~/results
+./box3-run.sh master-late p11924-late # two at a time; results in ~/results
 ```
 
 `ONLY="v1 p11924 both late" ./box2-build.sh` builds just those versions. `v1` is always needed for the wallet.
 
-For the runs that start from a ready-made chain (`-short`, `-2h` and `-1k` in `configs/`), make the chain first:
+For the runs that start from a ready-made chain (names ending in `-short`, `-2h` or `-1k`), make the chain first:
 
 ```
 apt-get install -y faketime
@@ -228,21 +228,24 @@ MONEROSIM_READY_CHAIN=~/ready FROM_HOUR=0.2 SETTLE=60 ./box3-run.sh p11924-silen
 With 92 threads and 98 GB of memory plus 60 GB of swap, the 2 hour test took 80 minutes (three runs at once) and two
 1,000-node runs took 82 minutes. Those two need about 130 GB together while the nodes start.
 
-The other files in `configs/` run for longer than these runs did. The exact settings of each run are in
+`config.sh` writes the settings of a run from its name; the names are explained at its top. Runs without one of those
+endings get a longer window than these runs had. The exact settings of each run are in
 `results/runs/*/input_config.yaml`; the shorter runs used `SETTLE=120`.
 
 To redraw the plots, run `Rscript plots.R`. `results/csv/` has one row per tx and honest node, and one per tx request;
 `requests.py --csv` writes these files from the raw logs.
 
-To test another version, add a `build` line in `box2-build.sh` and its name in `gen.py`.
+To test another version, add a `build` line in `daemons.sh` and its name in `gen.py`.
 
 ## Files
 
 | | |
 |---|---|
-| `gen.py`, `configs/` | write a scenario; the written ones |
+| `config.sh`, `gen.py` | write the settings of a run |
 | `make-chain.py` | makes the ready-made chain, with coins for each wallet |
 | `box1-kernel.sh`, `box2-build.sh`, `box3-run.sh` | prepare, build, run |
+| `daemons.sh` | builds the monerod versions |
+| `package/` | builds all of this on GitHub as a package; `fetch.py` downloads it to a server |
 | `analyze.py` | spread, copies and bytes |
 | `requests.py` | how each tx request ended |
 | `plots.R`, `images/` | the plots, made with R from `results/csv/` |
