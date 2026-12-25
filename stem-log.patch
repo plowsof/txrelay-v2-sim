@@ -1,0 +1,18 @@
+diff --git a/src/cryptonote_protocol/cryptonote_protocol_handler.inl b/src/cryptonote_protocol/cryptonote_protocol_handler.inl
+--- a/src/cryptonote_protocol/cryptonote_protocol_handler.inl
++++ b/src/cryptonote_protocol/cryptonote_protocol_handler.inl
+@@ -1090,6 +1090,14 @@ namespace cryptonote
+         break;
+       }
+       MLOG_P2P_MESSAGE("Including tx " << tx_hash);
++      if (tx_relay == relay_method::stem)
++      {
++        MLOG_P2P_MESSAGE("SIMTX stem " << tx_hash << " " << context.m_connection_id);
++#ifdef SIM_TX_SPY
++        // Simulation only: do not pass it on, and watch who announces it later.
++        continue;
++#endif
++      }
+ 
+       tx_verification_context tvc{};
+       const bool accepted = m_core.handle_incoming_tx(tx_blob, tx, tx_hash, tvc, tx_relay, true);

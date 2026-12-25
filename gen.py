@@ -7,6 +7,8 @@ half v2); then -silent (some relays never answer requests), -late (some send an 
 -slow (some are honest but take 7-8 s to deliver a tx), -miss20 or -miss50 (slow, and that share of their replies comes
 after 35 s, past the 30 s timeout). p11924fix and bothfix add count-silent-peers.patch; p11924new is the PR at 82307fff8,
 p9295 is master with #9295.
+stemmaster and stemp9295 log the quiet phase of Dandelion++, for privacy.py. With -spy, some relays that accept incoming
+connections swallow the txs they get in that phase; the others then depend on their timers.
 Example: p11924-late. The bad daemons are always built from master, so only the honest nodes' code differs.
 Slow relays run the same version as the other nodes.
 """
@@ -30,8 +32,9 @@ p.add_argument("--fake-pow", action="store_true", help="no RandomX (fake-pow.pat
 p.add_argument("--fast-start", action="store_true", help="start relays 20 at a time, without RPC encryption (never for wallet nodes: their wallets would stall)")
 a = p.parse_args()
 good, _, badkind = a.arm.partition("-")
-if good not in ("v1", "v2", "master", "p11924", "p11925", "both", "p11924fix", "bothfix", "p11924new", "p9295", "mixed") \
-        or badkind not in ("", "silent", "late", "slow", "miss20", "miss50") \
+if good not in ("v1", "v2", "master", "p11924", "p11925", "both", "p11924fix", "bothfix", "p11924new", "p9295", "stemmaster", "stemp9295", "mixed") \
+        or badkind not in ("", "silent", "late", "slow", "miss20", "miss50", "spy") \
+        or (badkind == "spy") > good.startswith("stem") \
         or (badkind == "slow" and good not in ("master", "p11924", "both", "p11924fix", "p11924new")) \
         or (badkind.startswith("miss") and good not in ("master", "p11924new")):
     p.error(f"unknown arm {a.arm}")
@@ -44,7 +47,12 @@ rng = random.Random(a.seed)
 binary = {n: "monerod-v2" if good == "mixed" else f"monerod-{good}" for n in nodes}
 if good == "mixed":
     binary.update({n: "monerod-v1" for n in rng.sample(nodes, len(nodes) // 2)})
-if badkind:
+if badkind == "spy":
+    # Quiet-phase txs only go to nodes that accept incoming connections, so the share of spies is a share of those.
+    # Miners and seed nodes always accept them.
+    spies = rng.sample(r, round(a.bad * (a.reachable * (len(nodes) - 5) + 11)))
+    binary.update({n: "monerod-spy" for n in spies})
+elif badkind:
     odd = f"monerod-{badkind}{good}" if badkind.startswith(("slow", "miss")) else f"monerod-{badkind}"
     binary.update({n: odd for n in rng.sample(r, round(a.bad * len(nodes)))})
 begin = 900 if a.short else 18000  # when wallets start sending
@@ -52,6 +60,8 @@ stagger = min(10, 300 / max(1, relays))  # short: every node is up within 6 minu
 agents = {}
 for i, n in enumerate(nodes):
     d = {"daemon": binary[n]}
+    if binary[n] == "monerod-spy":
+        d["daemon_options"] = {"hide-my-port": False}  # monerosim keeps such a node reachable
     if not n.startswith("relay"):
         d.update(wallet="monero-wallet-rpc-v1", can_receive_distributions=True)
     if n.startswith("miner"):
@@ -80,7 +90,7 @@ if a.fake_pow:
 if a.fast_start:
     starts = [agents[n]["start_time"] for n in r]
     for i, n in enumerate(r):
-        agents[n].update(start_time=starts[i // 20 * 20], daemon_options={"rpc-ssl": "disabled"})
+        agents[n].update(start_time=starts[i // 20 * 20], daemon_options=agents[n].get("daemon_options", {}) | {"rpc-ssl": "disabled"})
 agents["simulation-monitor"] = {"script": "agents.simulation_monitor", "poll_interval": 300}
 cfg = {"general": {"stop_time": f"{begin // 60 + a.window + (3 if a.short else 10)}m", "simulation_seed": a.seed, "bootstrap_end_time": "10m" if a.short else "4h",
         "enable_dns_server": True, "shadow_log_level": "warning", "progress": True, "runahead": "100ms",
@@ -95,5 +105,5 @@ if a.blocks:
     cfg["general"]["daemon_defaults"]["fixed-difficulty"] = 1
 with open(a.out, "w") as f:
     yaml.safe_dump(cfg, f, sort_keys=False, width=1000)
-bad = sum(b.startswith(("monerod-silent", "monerod-late", "monerod-slow", "monerod-miss")) for b in binary.values())
+bad = sum(b.startswith(("monerod-silent", "monerod-late", "monerod-slow", "monerod-miss", "monerod-spy")) for b in binary.values())
 print(f"{a.out}: {len(nodes)} nodes, {users} users, {sum(b == 'monerod-v1' for b in binary.values())} v1, {bad} bad or slow")

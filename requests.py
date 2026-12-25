@@ -29,6 +29,7 @@ def one(path):
                 bad = True
             elif "SIMTX " in line:
                 kind = line.split("SIMTX ", 1)[1].split(" ", 1)[0]
+                if kind not in RX: continue
                 m, t = RX[kind].search(line), ts(line)
                 if kind == "ann": ann[m[1]].setdefault(m[2], t)
                 elif kind == "req": req[m[1]].append((t, m[2], m[3]))
@@ -78,7 +79,7 @@ def main():
     listed = set()
     if cfg.exists():
         for host, body in re.findall(r"^  (\S+):\n((?:    .*\n|\n)+)", cfg.read_text(), re.M):
-            if re.search(r"bin/monerod-(late|silent)\b", body): listed.add(f"monero-{host}")
+            if re.search(r"bin/monerod-(late|silent|spy)\b", body): listed.add(f"monero-{host}")
     nodes = {n: d for n, bad, d, *_ in res if not bad and n not in listed}
     fluff, submit, skip = {}, {}, defaultdict(set)
     for _, _, d, added, *_ in res:

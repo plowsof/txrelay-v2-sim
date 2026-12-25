@@ -14,6 +14,7 @@ one() {
   echo "$1 exit $?"
   python3 "$HERE/analyze.py" --from-hour "${FROM_HOUR:-5}" --settle "${SETTLE:-600}" "$(cat "$HOME/results/$1.dir")" > "$HOME/results/$1.json"
   case $1 in v1|v2|mixed) ;; *) python3 "$HERE/requests.py" --from-hour "${FROM_HOUR:-5}" --settle "${SETTLE:-600}" --csv "$HOME/results/$1" "$(cat "$HOME/results/$1.dir")" > "$HOME/results/$1.requests.json" ;; esac
+  case $1 in stem*) python3 "$HERE/privacy.py" "$(cat "$HOME/results/$1.dir")" > "$HOME/results/$1.privacy.json" ;; esac
 }
 # Start a minute apart, and never more than JOBS at once. Each run gets its own share of the CPUs: monerosim gives all of
 # them to the first run otherwise, and the rest slow each other down.

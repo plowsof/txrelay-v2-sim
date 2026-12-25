@@ -16,7 +16,7 @@ git fetch -q origin "$P11924" "$P11924NEW" "$P11925"
 INL=src/cryptonote_protocol/cryptonote_protocol_handler.inl
 # One build directory for all, so later builds recompile only what changed.
 # ONLY="v1 late" builds just those. v1 is always needed: it gives the wallet.
-build() { # name, commit, bad-peer mode (0 = none, 1 = silent, 2 = late, slow, miss20 or miss50), extra commit whose diff from master is added, extra patch file
+build() { # name, commit, bad-peer mode (0 = none, 1 = silent, 2 = late, slow, miss20, miss50, or stem or spy: see stem-log.patch), extra commit whose diff from master is added, extra patch file
   [ -z "${ONLY:-}" ] || [[ " $ONLY " == *" $1 "* ]] || return 0
   BUILT="${BUILT:-} $BIN/monerod-$1"
   git checkout -qf "$2"
@@ -28,6 +28,9 @@ build() { # name, commit, bad-peer mode (0 = none, 1 = silent, 2 = late, slow, m
   if [[ "$3" =~ ^(slow|miss([0-9]+))$ ]]; then
     git apply "$HERE/slow.patch"
     sed -i "1i #define SIM_TX_SLOW 7\n#define SIM_TX_MISS ${BASH_REMATCH[2]:-0}" $INL
+  elif [[ "$3" =~ ^(stem|spy)$ ]]; then
+    git apply "$HERE/stem-log.patch"
+    [ "$3" = stem ] || sed -i "1i #define SIM_TX_SPY" $INL
   elif [ "$3" != 0 ]; then
     git apply "$HERE/withhold.patch"
     sed -i "1i #define SIM_TX_WITHHOLD $3" $INL
@@ -58,6 +61,9 @@ build slowp11924fix "$P11924" slow "" count-silent-peers.patch
 build p11924new "$P11924NEW" 0
 build slowp11924new "$P11924NEW" slow
 build p9295 "$MASTER" 0 "" pr-9295.patch
+build stemmaster "$MASTER" stem
+build stemp9295 "$MASTER" stem "" pr-9295.patch
+build spy "$MASTER" spy
 for m in miss20 miss50; do
   build ${m}master "$MASTER" $m
   build ${m}p11924new "$P11924NEW" $m
