@@ -7,7 +7,9 @@ cd "$HOME/monerosim"
 one() {
   local config=$HERE/configs/$1.yaml
   [ -f "$config" ] || "$HERE/config.sh" "$1" > /dev/null || return 1
-  MONEROSIM_SKIP_MONERO_CHECK=1 ./run_sim.sh --config "$config" --ksm --no-monitor \
+  # The prebuilt package has no Rust compiler, and needs none.
+  local build=(); [ -d "$HOME/.cargo" ] || build=(--no-build)
+  MONEROSIM_SKIP_MONERO_CHECK=1 ./run_sim.sh --config "$config" --ksm --no-monitor "${build[@]}" \
     --run-dir-file "$HOME/results/$1.dir" > "$HOME/results/$1.log" 2>&1
   echo "$1 exit $?"
   python3 "$HERE/analyze.py" --from-hour "${FROM_HOUR:-5}" --settle "${SETTLE:-600}" "$(cat "$HOME/results/$1.dir")" > "$HOME/results/$1.json"
