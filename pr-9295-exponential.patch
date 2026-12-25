@@ -1,0 +1,119 @@
+diff --git a/src/crypto/duration.h b/src/crypto/duration.h
+index 157be4c..43741b8 100644
+--- a/src/crypto/duration.h
++++ b/src/crypto/duration.h
+@@ -69,29 +69,27 @@ namespace crypto
+   using random_poisson_subseconds =
+     random_poisson_duration<std::chrono::duration<std::chrono::milliseconds::rep, std::ratio<1, 4>>>;
+ 
++  //! Generate exponentially distributed durations with the precision of `D`
+   template<typename D>
+   struct random_exponential_duration
+   {
+     using result_type = D;
+-    using rep = typename result_type::rep;
+ 
++    //! \param rate per second, the average duration is `1 / rate` seconds
+     explicit random_exponential_duration(double rate)
+       : dist(rate)
+     {}
+ 
+     result_type operator()()
+     {
+-      /* Note this always rounds down to nearest whole number. if `std::lround`
+-        was used instead, then 0 seconds would be used less frequently. Not sure
+-        which is better, since we cannot broadcast on sub-seconds intervals. */
+       crypto::random_device rand{};
+-      return result_type{rep(dist(rand))};
++      return std::chrono::duration_cast<result_type>(std::chrono::duration<double>{dist(rand)});
+     }
+ 
+   private:
+     std::exponential_distribution<double> dist;
+   };
+ 
+-  using random_exponential_seconds = random_exponential_duration<std::chrono::seconds>;
++  using random_exponential_subseconds = random_exponential_duration<std::chrono::milliseconds>;
+ }
+ 
+diff --git a/src/cryptonote_core/tx_pool.cpp b/src/cryptonote_core/tx_pool.cpp
+index 31e7852..d0d31d3 100644
+--- a/src/cryptonote_core/tx_pool.cpp
++++ b/src/cryptonote_core/tx_pool.cpp
+@@ -351,8 +351,8 @@ namespace cryptonote
+           auto last_relayed_time = std::numeric_limits<decltype(meta.last_relayed_time)>::max();
+           if (tx_relay == relay_method::forward || tx_relay == relay_method::stem)
+           {
+-            const std::chrono::seconds delay = tx_relay == relay_method::forward ? crypto::random_poisson_seconds{forward_delay_average}() :
+-              std::min(std::chrono::seconds{CRYPTONOTE_DANDELIONPP_EMBARGO_MAX}, crypto::random_exponential_seconds{CRYPTONOTE_DANDELIONPP_EMBARGO_RATE}());
++            const std::chrono::milliseconds delay = tx_relay == relay_method::forward ? crypto::random_poisson_seconds{forward_delay_average}() :
++              std::min<std::chrono::milliseconds>(std::chrono::seconds{CRYPTONOTE_DANDELIONPP_EMBARGO_MAX}, crypto::random_exponential_subseconds{CRYPTONOTE_DANDELIONPP_EMBARGO_RATE}());
+             last_relayed_time = clock::to_time_t(clock::now() + delay);
+             set_if_less(m_next_check, time_t(last_relayed_time));
+           }
+@@ -1042,7 +1042,7 @@ namespace cryptonote
+   {
+     just_broadcasted.clear();
+ 
+-    crypto::random_exponential_seconds embargo_duration{CRYPTONOTE_DANDELIONPP_EMBARGO_RATE};
++    crypto::random_exponential_subseconds embargo_duration{CRYPTONOTE_DANDELIONPP_EMBARGO_RATE};
+     const auto now = std::chrono::system_clock::now();
+     uint64_t next_relay = uint64_t{std::numeric_limits<time_t>::max()};
+ 
+@@ -1064,11 +1064,11 @@ namespace cryptonote
+ 
+           if (meta.dandelionpp_stem)
+           {
+-            // if `embargo_duration() == 0`, the next `on_idle()` will broadcast
+-            // the tx.
++            // Only the end of the embargo is stored as a whole second. `on_idle()`
++            // checks it once per second.
+             meta.last_relayed_time =
+               std::chrono::system_clock::to_time_t(
+-                now + std::min(std::chrono::seconds{CRYPTONOTE_DANDELIONPP_EMBARGO_MAX}, embargo_duration())
++                now + std::min<std::chrono::milliseconds>(std::chrono::seconds{CRYPTONOTE_DANDELIONPP_EMBARGO_MAX}, embargo_duration())
+               );
+           }
+ 
+diff --git a/src/cryptonote_protocol/levin_notify.cpp b/src/cryptonote_protocol/levin_notify.cpp
+index 696b073..a5951a5 100644
+--- a/src/cryptonote_protocol/levin_notify.cpp
++++ b/src/cryptonote_protocol/levin_notify.cpp
+@@ -72,21 +72,15 @@ namespace levin
+     constexpr const std::chrono::seconds noise_min_delay{CRYPTONOTE_NOISE_MIN_DELAY};
+     constexpr const std::chrono::seconds noise_delay_range{CRYPTONOTE_NOISE_DELAY_RANGE};
+ 
+-    /* A custom duration is used for the poisson distribution because of the
+-       variance. If 5 seconds is given to `std::poisson_distribution`, 95% of
+-       the values fall between 1-9s in 1s increments (not granular enough). If
+-       5000 milliseconds is given, 95% of the values fall between 4859ms-5141ms
+-       in 1ms increments (not enough time variance). Providing 20 quarter
+-       seconds yields 95% of the values between 3s-7.25s in 1/4s increments. */
+-    constexpr const std::chrono::seconds fluff_average_in{CRYPTONOTE_DANDELIONPP_FLUSH_AVERAGE};
++    /* Dandelion++ assumes that each connection has its own exponentially
++       distributed delay in the fluff phase. */
++    constexpr const double fluff_rate_in = 1.0 / CRYPTONOTE_DANDELIONPP_FLUSH_AVERAGE;
+ 
+     /*! Bitcoin Core is using 1/2 average seconds for outgoing connections
+         compared to incoming. The thinking is that the user controls outgoing
+         connections (Dandelion++ makes similar assumptions in its stem
+-        algorithm). The randomization yields 95% values between 1s-4s in
+-	1/4s increments. */
+-    using fluff_duration = crypto::random_poisson_subseconds::result_type;
+-    constexpr const fluff_duration fluff_average_out{fluff_duration{fluff_average_in} / 2};
++        algorithm). */
++    constexpr const double fluff_rate_out = 2 * fluff_rate_in;
+ 
+     /*! Select a randomized duration from 0 to `range`. The precision will be to
+         the systems `steady_clock`. As an example, supplying 3 seconds to this
+@@ -458,8 +452,8 @@ namespace levin
+         const auto now = std::chrono::steady_clock::now();
+         auto next_flush = std::chrono::steady_clock::time_point::max();
+ 
+-        crypto::random_poisson_subseconds in_duration(fluff_average_in);
+-        crypto::random_poisson_subseconds out_duration(fluff_average_out);
++        crypto::random_exponential_subseconds in_duration(fluff_rate_in);
++        crypto::random_exponential_subseconds out_duration(fluff_rate_out);
+ 
+ 
+         MDEBUG("Queueing " << txs.size() << " transaction(s) for Dandelion++ fluffing");

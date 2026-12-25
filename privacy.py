@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""How often can spies name the sender of a tx?   usage: privacy.py RUN_DIR > run.json | --compare run.json... | --test
+"""How often can spies name the sender of a tx?   usage: privacy.py RUN_DIR > run.json | --compare run.json... [--pair OLD NEW] | --test
 
 Needs stem-log.patch. In a run with blocking spies (monerod-spy), those are the spies. In any other run, quiet spies are
 picked afterwards: random sets of relays that accept incoming connections. A share of spies is a share of all such nodes.
 Spies work together and use fixed rules:
   handed     the peer that first handed one of them the tx in the quiet phase (no guess if none got it that way)
   announced  the first peer that announced the tx to one of them
-  combined   handed, or else announced. This is the main number.
+  combined   handed, or else announced
+Main number, chosen before the real runs: combined for quiet spies, announced for blocking spies.
+The 33% share was added after the first two networks: about that share of the reachable real network looks modified.
 """
 import argparse, json, random, re, statistics as st, sys, tempfile
 from collections import defaultdict
@@ -66,19 +68,19 @@ def measure(run, from_hour, settle, draws):
         out["spies"] = {"blocking": {"nodes": len(blocking)} | score(txs, blocking)}
     else:
         pool, rng, out["spies"] = sorted(n for n in open_nodes if n.startswith("relay")), random.Random(1), {}
-        for share in (5, 10, 20):
+        for share in (5, 10, 20, 33):
             k = round(share * len(open_nodes) / 100)
             s = [score(txs, set(rng.sample(pool, k))) for _ in range(draws)]
             out["spies"][f"quiet {share}%"] = {"nodes": k} | {m: st.mean(x[m] for x in s) for m in s[0]}
     return out
 
-def compare(files):
+def compare(files, old, new):
     """Pairs runs that differ only in the version. The unit is a whole run: txs of one node share their route."""
     runs = {f.stem.removesuffix(".privacy"): json.loads(f.read_text()) for f in files}
-    pairs = [(r, runs[o]) for n, r in sorted(runs.items()) if n.startswith("stemmaster") and (o := n.replace("master", "p9295", 1)) in runs]
-    print("| Spies | Networks | Rule | Master | #9295 | Difference (95% interval) |\n|---|---|---|---|---|---|")
+    pairs = [(r, runs[o]) for n, r in sorted(runs.items()) if n.split("-")[0] == old and (o := n.replace(old, new, 1)) in runs]
+    print(f"| Spies | Networks | Rule | {old} | {new} | Difference (95% interval) |\n|---|---|---|---|---|---|")
     T = [0, 12.71, 4.30, 3.18, 2.78, 2.57, 2.45, 2.36, 2.31, 2.26, 2.23]
-    for kind in ("quiet 5%", "quiet 10%", "quiet 20%", "blocking"):
+    for kind in ("quiet 5%", "quiet 10%", "quiet 20%", "quiet 33%", "blocking"):
         p = [(a["spies"][kind], b["spies"][kind]) for a, b in pairs if kind in a["spies"]]
         for m in ("combined_right", "handed_right", "announced_right", "reached_a_spy_in_quiet_phase") if len(p) > 1 else ():
             d = [b[m] - a[m] for a, b in p]; e = T[min(len(d) - 1, 10)] * st.stdev(d) / len(d) ** .5
@@ -121,7 +123,8 @@ if __name__ == "__main__":
     p.add_argument("runs", nargs="*", type=Path); p.add_argument("--compare", action="store_true"); p.add_argument("--test", action="store_true")
     p.add_argument("--from-hour", type=float, default=0.2); p.add_argument("--settle", type=float, default=200, help="skip txs sent this many seconds before the last one: timers run for up to 180 s")
     p.add_argument("--draws", type=int, default=200, help="random sets of quiet spies")
+    p.add_argument("--pair", nargs=2, default=("stemmaster", "stemp9295"), help="the two versions --compare looks at")
     a = p.parse_args()
     if a.test: test()
-    elif a.compare: compare(a.runs)
+    elif a.compare: compare(a.runs, *a.pair)
     else: print(json.dumps(measure(a.runs[0], a.from_hour, a.settle, a.draws), indent=1))

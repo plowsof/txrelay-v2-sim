@@ -332,6 +332,7 @@ To test another version, add a `build` line in `daemons.sh` and its name in `gen
 | `count-silent-peers.patch` | proposed change to #11924, see above |
 | `stem-log.patch` | logs the private phase of a tx, and makes the spies (simulation only) |
 | `pr-9295.patch` | the changes of #9295, for master |
+| `pr-9295-exponential.patch` | goes on top of it: embargo timers that are not rounded to whole seconds, and exponential fluff timers. Both were suggested for #9295; not tested yet |
 | `fake-pow.patch` | turns off proof of work (simulation only) |
 | `instrument.patch` | adds request log lines (simulation only) |
 | `monerosim-stop-mining.patch` | lets miners stop at a set time, or keep a fixed pace |
