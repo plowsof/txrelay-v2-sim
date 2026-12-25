@@ -3,7 +3,7 @@
 # VERSION is a monerod version from daemons.sh; PEERS is silent, late, slow, miss20, miss50 or spy (10% of nodes; see gen.py).
 # LENGTH: short = 25 minutes of txs, 2h = two hours, 1k = 1,000 nodes for 25 minutes, all from a ready-made chain.
 #         1k also turns off RandomX and starts relays in groups, to save memory. The silent 1k runs of 24 December did not.
-#         privacy = short, for privacy.py: 50 senders, and 40% of the nodes accept incoming connections.
+#         privacy = 1k for privacy.py, where 40% of the nodes accept incoming connections.
 #         none or 125 = starts from an empty chain, 5 hours before the first tx.
 set -euo pipefail
 cd "$(dirname "$0")"; mkdir -p configs
@@ -15,7 +15,7 @@ for name in "$@"; do
     trial-miss)    arm=p11924new-miss50;  args="--short --nodes 60 --users 25 --window 6" ;;
     fakepow-trial) arm=p11924new-silent;  args="--short --window 25 --fake-pow --fast-start" ;;
     *-short) arm=${name%-short}; args="--short --window 25" ;;
-    *-privacy) arm=${name%-privacy}; args="--short --users 50 --window 25 --reachable 0.4 --fake-pow --fast-start" ;;
+    *-privacy) arm=${name%-privacy}; args="--short --nodes 989 --users 50 --window 25 --reachable 0.4 --fake-pow --fast-start" ;;
     *-2h)    arm=${name%-2h};    args="--short --blocks --window 120" ;;
     *-1k)    arm=${name%-1k};    args="--short --nodes 989 --users 50 --window 25 --fake-pow --fast-start" ;;
     *-125)   arm=${name%-125} ;;

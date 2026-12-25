@@ -1,0 +1,44 @@
+{
+ "run": "20261225_034503_fakepow-trial",
+ "nodes": 136,
+ "txs": 462,
+ "txs_reaching_95pct": 462,
+ "copies_per_node_per_tx": 1.02,
+ "t50_s": {
+  "median": 2.7450000000001182,
+  "p95": 3.9340000000001965,
+  "max": 36.18599999999992
+ },
+ "t95_s": {
+  "median": 4.583999999999833,
+  "p95": 8.38799999999992,
+  "max": 37.531999999999925
+ },
+ "tail_5_95_s": {
+  "median": 3.2889999999999873,
+  "p95": 7.185999999999922,
+  "max": 8.859000000000151
+ },
+ "last_node_s": {
+  "median": 12.44500000000005,
+  "p95": 38.26299999999992,
+  "max": 69.58500000000004
+ },
+ "share_of_nodes_over_20s_late": 0.0035,
+ "MB_sent_by_message": {
+  "full txs": 198.29,
+  "tx hashes": 120.9,
+  "1002": 39.82,
+  "1001": 7.54,
+  "tx requests": 3.74,
+  "2006": 0.67,
+  "1003": 0.03
+ },
+ "relay_kB_sent_per_node_per_tx": 5.14,
+ "events_whole_run": {
+  "requests_sent": 64972,
+  "peers_dropped": 210,
+  "timeouts": 252,
+  "withheld": 2527
+ }
+}

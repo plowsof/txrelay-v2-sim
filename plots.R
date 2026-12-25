@@ -293,3 +293,76 @@ save.png("drops-over-time", ggplot(over.time, aes(minute, total, colour = versio
   labs(title = "Silent peers dropped so far, 2 hours of txs, 136 nodes",
     subtitle = "The txs start at minute 15. Every time a node drops a peer counts once.",
     x = "Simulated minutes", y = "Peers dropped by all nodes together", caption = "One random seed. github.com/plowsof/txrelay-v2-sim") + plot.theme, 550)
+
+# 25 December 2026: the latest version of #11924 (82307fff8), which counts silent peers itself. "First" is fe8ef1440, used above.
+latest <- "Latest #11924"
+latest.colours <- c("Master" = "#F8766D", "First #11924" = "#7CAE00", "First #11924 + our patch" = "#0B3D91", "Latest #11924" = "#7B3294")
+sizes <- c("short" = "136 nodes, seed 1", "seed3-short" = "136 nodes, seed 3", "2h" = "136 nodes, 2 hours of txs", "1k" = "1,000 nodes")
+new.runs <- rbind(
+  CJ(arm = c("master", "p11924", "p11924fix", "p11924new"), peers = "silent", size = c("short", "seed3-short", "1k"), sorted = FALSE),
+  CJ(arm = c("master", "p11924new"), peers = "slow", size = c("short", "1k"), sorted = FALSE),
+  CJ(arm = c("master", "p11924new"), peers = "miss20", size = c("2h", "1k"), sorted = FALSE),
+  CJ(arm = c("master", "p11924new"), peers = "miss50", size = "2h", sorted = FALSE),
+  CJ(arm = c("master", "p9295"), peers = "silent", size = c("short", "seed3-short"), sorted = FALSE)[arm == "p9295"],
+  data.table(arm = c("master", "p9295"), peers = "normal", size = "short"))
+new.runs[, run := ifelse(peers == "normal", paste0(arm, "-", size), paste0(arm, "-", peers, "-", size))]
+new.runs[, version := c("master" = "Master", "p11924" = "First #11924", "p11924fix" = "First #11924 + our patch", "p11924new" = latest, "p9295" = "Master + #9295")[arm]]
+new.runs[, version := factor(version, levels = c(names(latest.colours), "Master + #9295"))]
+new.runs[, kind := factor(peers, levels = c("normal", "silent", "slow", "miss20", "miss50"),
+  labels = c("All peers normal", "10% silent peers", "10% slow peers", "10% miss 20% of requests", "10% miss 50% of requests"))]
+new.runs[, size := factor(sizes[size], levels = sizes)]
+arrivals <- rbindlist(lapply(new.runs$run, function(r) {
+  x <- data.table(run = r, read.csv(paste0("results/csv/", r, "-arrivals.csv.gz")))
+  if (grepl("2h", r)) { # as above: leave out txs with a block in their first 90 s
+    x <- merge(x, data.table(read.csv(paste0("results/csv/", r, "-txs.csv.gz"))), by = "tx")[is.na(next_block) | next_block > 90]
+    x[is.na(seconds), seconds := next_block]
+    x <- x[, .(run, tx, node, seconds)]
+  }
+  x
+}))
+stopifnot(!anyNA(arrivals$seconds))
+arrivals <- merge(arrivals, new.runs[, .(run, version, kind, size)], by = "run")
+summary.table <- arrivals[, .(t95 = sort(seconds)[ceiling(0.95 * .N)], last = max(seconds)), by = .(kind, size, version, run, tx)][,
+  .(txs = .N, median = median(t95), p95 = quantile(t95, 0.95), slowest = max(t95), over.10s = 100 * mean(t95 > 10), last.node.median = median(last)),
+  by = .(kind, size, version, run)][order(kind, size, version)]
+whole.run <- lapply(summary.table$run, function(r) jsonlite::fromJSON(paste0("results/", r, ".json")))
+summary.table[, dropped := sapply(whole.run, function(j) { n <- j$events_whole_run$peers_dropped; if (is.null(n)) 0L else n })]
+summary.table[, copies := sapply(whole.run, function(j) j$copies_per_node_per_tx)]
+print(summary.table)
+fwrite(summary.table[, c(.(run = run), lapply(.SD, function(v) if (is.double(v)) round(v, 2) else v)),
+  .SDcols = c("txs", "dropped", "median", "p95", "slowest", "over.10s", "last.node.median", "copies")], "results/latest-comparison.csv")
+date.caption <- "One run per version, 24-25 December 2026. github.com/plowsof/txrelay-v2-sim"
+
+save.png("latest-silent-drops", ggplot(summary.table[kind == "10% silent peers" & version != "Master + #9295"], aes(version, dropped, fill = version)) +
+  geom_col(width = 0.75) + geom_text(aes(label = format(dropped, big.mark = ",", trim = TRUE)), vjust = -0.35, size = 5) +
+  facet_wrap(~size, scales = "free_y") + scale_fill_manual(name = NULL, values = latest.colours) +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.12))) + guides(fill = guide_legend(nrow = 2)) +
+  labs(title = "How often nodes dropped a silent peer",
+    subtitle = "Higher is better: these peers never answer. Compare within a panel only.",
+    x = NULL, y = "Peers dropped, whole run", caption = date.caption) + plot.theme +
+  theme(axis.text.x = element_blank(), axis.ticks.x = element_blank()), 550)
+
+save.png("latest-arrivals", ggplot(arrivals[size == "1,000 nodes" & version %in% c("Master", latest)], aes(seconds, colour = version)) +
+  stat_ecdf(linewidth = 1, pad = FALSE) + facet_grid(kind ~ .) + log.seconds + coord_cartesian(xlim = c(0.5, 60)) +
+  scale_colour_manual(name = NULL, values = latest.colours) + scale_y_continuous(labels = function(x) paste0(100 * x, "%")) +
+  labs(title = "How quickly nodes receive a tx, 1,000 nodes",
+    subtitle = "Height of a line = share of deliveries finished by that time. Higher and further left is better.",
+    x = "Seconds since first public broadcast (log scale)", y = "Share of deliveries (one per tx and node)", caption = date.caption) + plot.theme, 1000)
+
+unreliable <- summary.table[grepl("miss", kind)]
+unreliable[, panel := paste0(kind, "\n", size)]
+save.png("latest-timeout-drops", ggplot(unreliable, aes(version, dropped, fill = version)) +
+  geom_col(width = 0.6) + geom_text(aes(label = dropped), vjust = -0.35, size = 5) + facet_wrap(~panel) +
+  scale_fill_manual(values = latest.colours) + scale_y_continuous(expand = expansion(mult = c(0, 0.12))) +
+  labs(title = "How often nodes dropped a peer that sometimes times out",
+    subtitle = "These peers are honest but slow, and answer some requests only after the 30 s timeout. Lower is better.",
+    x = NULL, y = "Peers dropped, whole run", caption = date.caption) + plot.theme + theme(legend.position = "none"), 500)
+
+dandelion <- arrivals[(run %in% new.runs[arm == "p9295", run]) | run %in% c("master-short", "master-silent-short", "master-silent-seed3-short")]
+dandelion[, panel := factor(paste0(kind, ", ", sub("136 nodes, ", "", size)))]
+save.png("dandelion-speed", ggplot(dandelion, aes(seconds, colour = version)) +
+  stat_ecdf(linewidth = 1, pad = FALSE) + facet_grid(panel ~ .) + log.seconds + coord_cartesian(xlim = c(0.5, 100)) +
+  scale_colour_manual(name = NULL, values = c("Master" = "#F8766D", "Master + #9295" = "#0072B2")) + scale_y_continuous(labels = function(x) paste0(100 * x, "%")) +
+  labs(title = "#9295 (Dandelion++ changes): speed only, privacy not tested",
+    subtitle = "Height of a line = share of deliveries finished by that time. 136 nodes.",
+    x = "Seconds since first public broadcast (log scale)", y = "Share of deliveries (one per tx and node)", caption = date.caption) + plot.theme, 1000)

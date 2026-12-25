@@ -1,0 +1,9 @@
+recorded_at: 2026-12-25T03:43:03Z
+clock_mode: bootfast
+daemon_stdout: discard
+commit: 8cfc00ede0edcad75b6a7d0387cd15ef8bc63e33
+uncommitted_changes: yes
+ M agents/autonomous_miner.py
+ M src/agent/user_agents.rs
+ M src/orchestrator.rs
+untracked_files: 0

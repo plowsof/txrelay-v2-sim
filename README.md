@@ -9,7 +9,73 @@ and two follow-up PRs:
 It runs real `monerod` builds under [Shadow](https://shadow.github.io/) with
 [monerosim](https://github.com/Fountain5405/monerosim), at a fixed commit plus one small patch.
 
-## Results
+## Latest version of #11924
+
+On 24 December #11924 was updated ([`82307fff8`](https://github.com/monero-project/monero/commit/82307fff8121c1c87218b8e2a91b567b9f53cdd1)).
+It now counts requests that a silent peer never answers, which is what [our patch](#proposed-patch-for-silent-peers) did for the
+first version. So we ran the silent and slow peer tests again, and added peers that sometimes time out.
+
+- **Silent peers are dropped again,** about as often as on master.
+- **Slow peers that always answer are never dropped.**
+- **Peers that sometimes time out** are dropped about as rarely as on master when they miss 20% of requests: 2 to 4 times per
+  run, against 0 to 3. At 50% they were dropped 99 times, against 65 on master, in one run each.
+- **Fewer txs take over 10 s,** with every kind of bad peer.
+
+### Silent peers
+
+![How often nodes dropped a silent peer](images/latest-silent-drops.png)
+
+### Slow peers, and peers that sometimes time out
+
+Slow peers send each tx 7 to 8 s late. The others do that too, and also answer 20% or 50% of requests only after 35 s, past
+the 30 s timeout. They are honest, so they should stay connected.
+
+![How often nodes dropped a peer that sometimes times out](images/latest-timeout-drops.png)
+
+In the 2 hour runs, every dropped peer was one of the unreliable ones: no reliable peer was cut off. Most drops hit the same two
+peers, the only unreliable ones that accept incoming connections and so have many: 60 of the 65 on master, 82 of the 99 with
+#11924. A peer is dropped when it misses more than 70% of at least five requests. That rule is the same in both versions, but
+with #11924 these peers got about 20% more requests. The gap between 65 and 99 may also be partly chance.
+
+### Speed with 1,000 nodes
+
+![How quickly nodes receive a tx with 1,000 nodes](images/latest-arrivals.png)
+
+| Test | Typical T95: master | #11924 | Slowest 5%: master | #11924 | Txs over 10 s: master | #11924 |
+|---|---|---|---|---|---|---|
+| Silent, 136 nodes, seed 1 | 3.9 s | 4.1 s | 39.4 s | 8.6 s | 25.9% | 4.2% |
+| Silent, 136 nodes, seed 3 | 3.8 s | 4.2 s | 39.0 s | 7.8 s | 25.7% | 0.2% |
+| Silent, 1,000 nodes | 4.7 s | 5.0 s | 37.6 s | 9.2 s | 23.4% | 4.2% |
+| Slow, 136 nodes | 9.1 s | 7.1 s | 13.8 s | 9.8 s | 19.7% | 4.4% |
+| Slow, 1,000 nodes | 9.6 s | 7.7 s | 11.9 s | 12.5 s | 27.1% | 8.2% |
+| Miss 20%, 136 nodes, 2 hours | 9.0 s | 6.8 s | 32.4 s | 11.6 s | 20.9% | 6.3% |
+| Miss 20%, 1,000 nodes | 9.6 s | 7.7 s | 17.4 s | 14.2 s | 32.4% | 9.1% |
+| Miss 50%, 136 nodes, 2 hours | 9.0 s | 6.9 s | 35.6 s | 11.8 s | 35.1% | 7.2% |
+
+T95 is the time until 95% of nodes have a tx. The 2 hour tests leave out txs with a block in their first 90 s. The price is some double downloads: 1.07 to 1.11 copies per node instead of 1.00
+to 1.05 with slow peers and peers that time out. With slow peers and 1,000 nodes, the slowest 5% of txs were not faster.
+
+One run per version and test, so small differences are chance. The 1,000-node runs of 25 December had proof of work turned off
+([`fake-pow.patch`](fake-pow.patch)) and started nodes in groups, to save memory. The older 1,000-node runs did not. A 136-node
+run with these changes gave similar speeds (3.9 s against 4.1 s for a typical tx). All numbers: [latest-comparison.csv](results/latest-comparison.csv).
+
+## Side test: #9295 (Dandelion++)
+
+**This is not a full test of [#9295](https://github.com/monero-project/monero/pull/9295).** That PR changes how long a tx stays
+in its private first phase, to make the sender harder to find. We only measured speed, not privacy.
+
+![Speed with #9295](images/dandelion-speed.png)
+
+- With normal peers the speed was the same: 95% of nodes had a typical tx after 3.2 s, against 3.3 s on master.
+- With silent peers, 27 to 33% of txs took over 10 s, against 26% on master. One run per network, so this is no clear effect.
+
+A privacy test is ready but has not been run yet: `privacy.py` lets some nodes spy together and counts how often they name the
+right sender.
+
+## Results for the first version of #11924
+
+These runs used [`fe8ef1440`](https://github.com/monero-project/monero/commit/fe8ef144042bb1977c14d96eb8820222c9a8ac91). Where
+"#11924" is slow to drop silent peers below, the latest version fixes that.
 
 Twenty-six runs on 22-24 December 2026, each with 130 nodes and 6 seed nodes and 0.3 txs a second. Seventeen use the same
 random seed. The other nine repeat the silent peer test with [three more seeds](#four-random-seeds). In 21 runs, 13 nodes
@@ -69,6 +135,8 @@ up more txs, so the median time to 95% of nodes is worse than on master (7.0 s a
 over 10 s.
 
 ### Proposed patch for silent peers
+
+The latest version of #11924 has its own version of this, so the patch is no longer needed.
 
 [`count-silent-peers.patch`](count-silent-peers.patch) applies on top of #11924. It adds 36 lines to the request manager and
 three unit tests. When a backup delivers a tx, the node remembers the oldest request that the first peer has not answered:
@@ -202,6 +270,7 @@ When a slow peer takes more than 5 s, #11924 asks a second peer and the tx can a
   those txs the medians are 24.5, 6.5 and 6.8 s with stalling peers, and 4.4, 7.0 and 6.6 s with silent peers. Both
   patch runs with silent peers had 5 such txs; without them the medians are 4.2 s (#11924) and 5.0 s (both PRs).
 - The patch run with normal peers was longer than the other normal runs, so it has more txs.
+- #9295 was only tested for speed.
 - Not tested: churn, a much busier network, and more seeds for the other peers.
 
 ## Run it again
@@ -215,9 +284,13 @@ used 23 threads and 49 to 64 GB of memory. Setup takes about 45 minutes and each
 ./box3-run.sh master-late p11924-late # two at a time; results in ~/results
 ```
 
+Or run `./package/install.sh` instead of `box2-build.sh`. It downloads the
+[files built on GitHub](https://github.com/plowsof/txrelay-v2-sim/pkgs/container/txrelay-v2-sim) in a few minutes, including
+the ready-made chain described below, so you can skip `make-chain.py`.
+
 `ONLY="v1 p11924 both late" ./box2-build.sh` builds just those versions. `v1` is always needed for the wallet.
 
-For the runs that start from a ready-made chain (names ending in `-short`, `-2h` or `-1k`), make the chain first:
+For the runs that start from a ready-made chain (names ending in `-short`, `-2h`, `-1k` or `-privacy`), make the chain first:
 
 ```
 apt-get install -y faketime
@@ -226,11 +299,13 @@ MONEROSIM_READY_CHAIN=~/ready FROM_HOUR=0.2 SETTLE=60 ./box3-run.sh p11924-silen
 ```
 
 With 92 threads and 98 GB of memory plus 60 GB of swap, the 2 hour test took 80 minutes (three runs at once) and two
-1,000-node runs took 82 minutes. Those two need about 130 GB together while the nodes start.
+1,000-node runs took 82 minutes. Those two needed about 130 GB together while the nodes started. `-1k` runs now turn off proof of
+work and start nodes in groups: two at once then took 54 minutes on 61 threads and at most 15 GB.
 
 `config.sh` writes the settings of a run from its name; the names are explained at its top. Runs without one of those
 endings get a longer window than these runs had. The exact settings of each run are in
-`results/runs/*/input_config.yaml`; the shorter runs used `SETTLE=120`.
+`results/runs/*/input_config.yaml`; the shorter runs used `SETTLE=120`. For the runs of 25 December, `config.sh` writes the same
+file again.
 
 To redraw the plots, run `Rscript plots.R`. `results/csv/` has one row per tx and honest node, and one per tx request;
 `requests.py --csv` writes these files from the raw logs.
@@ -245,15 +320,19 @@ To test another version, add a `build` line in `daemons.sh` and its name in `gen
 | `make-chain.py` | makes the ready-made chain, with coins for each wallet |
 | `box1-kernel.sh`, `box2-build.sh`, `box3-run.sh` | prepare, build, run |
 | `daemons.sh` | builds the monerod versions |
-| `package/` | builds all of this on GitHub as a package; `fetch.py` downloads it to a server |
+| `package/` | builds all of this on GitHub as a package; `install.sh` downloads it to a server |
 | `analyze.py` | spread, copies and bytes |
 | `requests.py` | how each tx request ended |
 | `plots.R`, `images/` | the plots, made with R from `results/csv/` |
 | `noise.py` | whether the difference between two runs is more than chance |
+| `privacy.py` | how often spies name the right sender; not run yet |
 | `source.py` | splits txs by an honest or bad first broadcaster |
 | `withhold.patch` | makes the stalling (`late`) and silent peers (simulation only) |
 | `slow.patch` | makes the slow peers (simulation only) |
 | `count-silent-peers.patch` | proposed change to #11924, see above |
+| `stem-log.patch` | logs the private phase of a tx, and makes the spies (simulation only) |
+| `pr-9295.patch` | the changes of #9295, for master |
+| `fake-pow.patch` | turns off proof of work (simulation only) |
 | `instrument.patch` | adds request log lines (simulation only) |
 | `monerosim-stop-mining.patch` | lets miners stop at a set time, or keep a fixed pace |
 | `monerosim-ready-chain.patch` | starts every node from the ready-made chain |
