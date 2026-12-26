@@ -110,6 +110,27 @@ first 3 networks.
 - **With swallowing spies the sender was named less often** with both changes: 7.2%, against 12.3%. This could be chance.
 - **With listening spies neither change made a clear difference.**
 
+### A shorter embargo timer
+
+The two changes do not fix the long waits, so we tried [one more](pr-9295-short-embargo.patch) on top of both: an embargo timer
+of at least 5 s, plus 20 s on average. The 5 s keep timers from going off while a tx is still moving normally. The shorter
+average makes a swallowed tx public sooner. We ran it on the first 3 networks without spies and the first 5 with swallowing
+spies. Before the runs we chose the share of txs that take over 60 s as the main number.
+
+| Same networks | Master | #9295 | Shorter embargo |
+|---|---|---|---|
+| All txs, 10% of nodes swallow: not public after 60 s | 0.0% | 2.8% | 0.3% |
+| Swallowed txs: typical wait until public | 35 s | 10 s | 10 s |
+| Swallowed txs: 95% are public after | 46 s | 73 s | 34 s |
+| Longest wait | 58 s | 182 s | 122 s |
+| No spies: timer made the tx public too early | 0% | 12.8% | 0% of 1,223 txs |
+| Swallowing spies name the sender | 10.0% | 11.0% | 9.4% |
+
+- **It fixes most of the long waits and all the early timers** in this test.
+- **It does not make the sender easier or harder to name.** The differences are within chance, with both kinds of spies.
+- **Real networks are slower in places.** The 5 s were chosen for delays like the ones simulated here. If hops take much longer,
+  some timers would go off early again.
+
 ### Limits of this test
 
 - The spies use simple rules and look at one tx at a time. Better spies would name more senders.
@@ -389,7 +410,7 @@ To test another version, add a `build` line in `daemons.sh` and its name in `gen
 | `stem-log.patch` | logs the private phase of a tx, and makes the spies (simulation only) |
 | `pr-9295.patch` | the changes of #9295, for master |
 | `pr-9295-exponential.patch` | goes on top of it: embargo timers that are not rounded to whole seconds, and exponential fluff timers. Both were suggested for #9295 |
-| `pr-9295-short-embargo.patch` | goes on top of both: embargo timers of at least 5 s plus 20 s on average. Our own idea; being tested |
+| `pr-9295-short-embargo.patch` | goes on top of both: embargo timers of at least 5 s plus 20 s on average. Our own idea, see [above](#a-shorter-embargo-timer) |
 | `fake-pow.patch` | turns off proof of work (simulation only) |
 | `instrument.patch` | adds request log lines (simulation only) |
 | `monerosim-stop-mining.patch` | lets miners stop at a set time, or keep a fixed pace |

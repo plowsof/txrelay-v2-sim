@@ -369,8 +369,9 @@ save.png("dandelion-speed", ggplot(dandelion, aes(seconds, colour = version)) +
 
 # 25 December 2026: privacy test of #9295. One dot = one simulated network, a line = mean. first-announced.py and privacy.py made the numbers.
 stem.names <- c("stemmaster" = "Master", "stemp9295" = "#9295", "stemp9295embargo" = "#9295 + embargo timer change",
-  "stemp9295fluff" = "#9295 + fluff timer change", "stemp9295exp" = "#9295 + both changes")
-stem.colours <- setNames(c("#F8766D", "#0072B2", "#009E73", "#E69F00", "#7B3294"), stem.names)
+  "stemp9295fluff" = "#9295 + fluff timer change", "stemp9295exp" = "#9295 + both changes",
+  "stemp9295short" = "#9295 + both changes, shorter embargo")
+stem.colours <- setNames(c("#F8766D", "#0072B2", "#009E73", "#E69F00", "#7B3294", "#D55E00"), stem.names)
 split.run <- function(x) x[, `:=`(version = factor(stem.names[sub("-.*", "", run)], levels = stem.names), blocking = grepl("-spy-", run),
   network = as.integer(sub(".*seed(\\d+)-.*", "\\1", run)))]
 scores <- split.run(fread("results/privacy-scores.csv"))
@@ -405,6 +406,6 @@ timer.changes[, panel := factor(panel, levels = unique(panel))]
 save.png("privacy-timer-changes", ggplot(timer.changes, aes(version, value, colour = version)) + mean.line +
   geom_point(position = position_jitter(width = 0.12, height = 0, seed = 1), size = 3, alpha = 0.7) + facet_wrap(~panel, scales = "free_y") +
   scale_colour_manual(name = NULL, values = stem.colours) + scale_y_continuous(limits = c(0, NA)) + guides(colour = guide_legend(nrow = 3)) +
-  labs(title = "The two timer changes suggested for #9295",
+  labs(title = "Timer changes on top of #9295",
     subtitle = "Lower is better everywhere. One dot = one of 3 simulated networks, line = their mean.\nThe fluff timer change alone was not run with swallowing spies.",
     x = NULL, y = NULL, caption = privacy.caption) + plot.theme + theme(axis.text.x = element_blank(), axis.ticks.x = element_blank()), 850)
